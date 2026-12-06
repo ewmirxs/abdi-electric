@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
 
-export const metadata = { title: 'مدیریت فروشگاه' };
+export const metadata = { title: 'مدیریت فروشگاه', robots: { index: false, follow: false } };
 
 export default function AdminPage() {
   return (
