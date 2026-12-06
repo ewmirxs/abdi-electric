@@ -21,6 +21,11 @@ type AdminRequest = Request & { user?: { id: string } };
 export class AdminProductsController {
   constructor(private readonly products: AdminProductsService) {}
 
+  @Get('brands')
+  brands() {
+    return this.products.brands();
+  }
+
   @Get('categories')
   categories() {
     return this.products.categories();
