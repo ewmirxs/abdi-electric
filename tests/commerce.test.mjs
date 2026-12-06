@@ -26,6 +26,6 @@ test('migration history covers every Prisma model', async () => {
   const migration = `${initialMigration}\n${cartMigration}`;
   const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(match => match[1]);
   const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
-  assert.equal(models.length, 25);
+  assert.equal(tables.size, models.length);
   assert.deepEqual(models.filter(model => !tables.has(model)), []);
 });
