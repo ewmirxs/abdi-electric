@@ -17,6 +17,10 @@ const adminProductInclude = {
 export class AdminProductsService {
   constructor(private readonly prisma: DatabaseService) {}
 
+  categories() {
+    return this.prisma.category.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, slug: true } });
+  }
+
   list() {
     return this.prisma.product.findMany({
       orderBy: { updatedAt: 'desc' },
@@ -92,7 +96,8 @@ export class AdminProductsService {
   }
 
   async update(actorId: string, productId: string, input: UpdateAdminProductDto) {
-    return this.prisma.$transaction(async (tx) => {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
       const current = await tx.product.findUnique({ where: { id: productId }, select: { id: true } });
       if (!current) throw new NotFoundException('Product not found');
       await this.validateRelations(tx, input.brandId, input.categoryIds ?? []);
@@ -121,7 +126,13 @@ export class AdminProductsService {
         },
       });
       return tx.product.findUniqueOrThrow({ where: { id: productId }, include: adminProductInclude });
-    });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('A product slug already exists');
+      }
+      throw error;
+    }
   }
 
   async setStatus(actorId: string, productId: string, status: 'DRAFT' | 'PUBLISHED') {
