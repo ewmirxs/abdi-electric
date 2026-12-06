@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { availableInventory, calculateOrderTotal, calculatePercentageDiscount, multiplyMoney } from '../packages/shared/dist/commerce.js';
+
+test('money arithmetic uses integer minor units', () => {
+  assert.equal(multiplyMoney(1299, 3), 3897);
+  assert.equal(calculatePercentageDiscount(10001, 1250), 1250);
+  assert.equal(calculateOrderTotal({ subtotal: 10000, discount: 1000, shipping: 500, tax: 760 }), 10260);
+});
+test('money arithmetic rejects invalid values', () => {
+  assert.throws(() => multiplyMoney(10, 0), RangeError);
+  assert.throws(() => calculatePercentageDiscount(100, 10001), RangeError);
+  assert.throws(() => calculateOrderTotal({ subtotal: 100, discount: 101, shipping: 0, tax: 0 }), RangeError);
+});
+test('inventory availability never goes below zero', () => {
+  assert.equal(availableInventory(12, 5), 7);
+  assert.equal(availableInventory(0, 0), 0);
+  assert.throws(() => availableInventory(3, 4), RangeError);
+});
+
+test('initial migration covers every Prisma model', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../apps/api/prisma/migrations/202612060001_init/migration.sql', import.meta.url), 'utf8');
+  const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(match => match[1]);
+  const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
+  assert.equal(models.length, 23);
+  assert.deepEqual(models.filter(model => !tables.has(model)), []);
+});

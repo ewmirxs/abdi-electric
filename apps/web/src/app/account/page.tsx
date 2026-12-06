@@ -1,0 +1,3 @@
+import Link from 'next/link';import {StoreHeader} from '@/components/store-header';import {StoreFooter} from '@/components/store-footer';
+export const metadata={title:'Your account'};
+export default function Account(){return <><StoreHeader/><main className="shell py-20 min-h-[50vh]"><div className="eyebrow">Your Atelier</div><h1 className="serif text-5xl mt-4">Account access.</h1><p className="text-sm text-[#777b73] mt-5 max-w-lg leading-7">Secure registration, login, refresh-token rotation and profile endpoints exist in the API, but the account interface is not connected yet. Password recovery and email verification are not implemented. No insecure demo login is provided.</p><Link href="/" className="outline-button mt-8">Return home</Link></main><StoreFooter/></>}

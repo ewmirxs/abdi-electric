@@ -1,0 +1,26 @@
+{
+  "name": "commerce-platform",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace @commerce/web\" \"npm run start:dev --workspace @commerce/api\"",
+    "build": "npm run build --workspace @commerce/shared && npm run db:generate && npm run build --workspace @commerce/api && npm run build --workspace @commerce/web",
+    "test": "npm run build --workspace @commerce/shared && node --test tests/*.test.mjs",
+    "lint": "npm run lint --workspace @commerce/web && npm run lint --workspace @commerce/api",
+    "db:generate": "npm run db:generate --workspace @commerce/api",
+    "db:migrate": "npm run db:migrate --workspace @commerce/api",
+    "db:seed": "npm run db:seed --workspace @commerce/api",
+    "verify": "npm run test && npm run build --workspace @commerce/shared",
+    "db:deploy": "npm run db:deploy --workspace @commerce/api"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
