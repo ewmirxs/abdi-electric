@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import {
-  ApiError, CART_MAX_QUANTITY, CART_MIN_QUANTITY, cartApi,
+  ApiError, CART_MAX_QUANTITY, CART_MIN_QUANTITY, cartApi, guestCartApi,
   getErrorMessage, type Cart, type CartItem,
 } from '@/lib/store-api';
 
@@ -32,12 +32,13 @@ export function CartView() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState('');
+  const api = isAuthenticated ? cartApi : guestCartApi;
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError('');
     try {
-      const result = await cartApi.get(signal);
+      const result = await (isAuthenticated ? cartApi : guestCartApi).get(signal);
       if (!signal?.aborted) setCart(result);
     } catch (e) {
       if (signal?.aborted) return;
@@ -46,15 +47,10 @@ export function CartView() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (authLoading) return;
-    if (!isAuthenticated) {
-      setCart(null);
-      setLoading(false);
-      return;
-    }
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
@@ -69,26 +65,18 @@ export function CartView() {
   }
   const change = (id: string, quantity: number) => {
     const safe = Math.min(CART_MAX_QUANTITY, Math.max(CART_MIN_QUANTITY, Math.trunc(quantity)));
-    void mutate(id, () => cartApi.updateItem(id, safe));
+    void mutate(id, () => api.updateItem(id, safe));
   };
   async function clear() {
     setClearing(true);
     setError('');
-    try { setCart(await cartApi.clear()); }
+    try { setCart(await api.clear()); }
     catch (e) { setError(getErrorMessage(e)); void load(); }
     finally { setClearing(false); }
   }
 
-  if (authLoading || (isAuthenticated && loading)) {
+  if (authLoading || loading) {
     return <section dir="rtl" aria-busy="true" className="mx-auto max-w-3xl border border-[#e2e8f0] bg-white p-8"><div className="h-5 w-36 animate-pulse bg-[#eef1f5]" /><p className="mt-6 text-xs text-[#5b6878]">در حال بارگذاری سبد خرید…</p></section>;
-  }
-  if (!isAuthenticated) {
-    return <section dir="rtl" className="mx-auto max-w-lg border border-[#e2e8f0] bg-white p-8 text-center">
-      <ShoppingCart size={26} className="mx-auto text-[#1d6fe0]" />
-      <h2 className="mt-4 text-base font-semibold text-[#0b1b2b]">برای مشاهده سبد خرید وارد شوید</h2>
-      <p className="mt-3 text-xs leading-6 text-[#5b6878]">سبد خرید به حساب کاربری شما متصل است.</p>
-      <Link href="/account" className="solid-button mt-6">ورود یا ثبت‌نام</Link>
-    </section>;
   }
   if (error && !cart) {
     return <section dir="rtl" role="alert" className="mx-auto max-w-lg border border-[#f0c2c2] bg-[#fdf2f2] p-8 text-center"><p className="text-sm text-[#a12a2a]">{error}</p><button onClick={() => void load()} className="outline-button mt-5">تلاش دوباره</button></section>;
@@ -104,7 +92,7 @@ export function CartView() {
   }
   return <section dir="rtl" className="mx-auto max-w-3xl">
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-xl font-semibold text-[#0b1b2b]">سبد خرید</h2><p className="mt-2 text-xs text-[#5b6878]">{cart?.itemCount ?? items.length} قلم در سبد</p></div>
+      <div><h2 className="text-xl font-semibold text-[#0b1b2b]">سبد خرید</h2><p className="mt-2 text-xs text-[#5b6878]">{cart?.itemCount ?? items.length} قلم در سبد</p>{!isAuthenticated && <p className="mt-1 text-[11px] text-[#5b6878]">سبد مهمان تا ۳۰ روز روی این مرورگر نگهداری می‌شود؛ با ورود، اقلام به حساب شما منتقل می‌شوند.</p>}</div>
       <button type="button" onClick={clear} disabled={clearing || !!busyId} className="inline-flex items-center gap-2 border border-[#f0c2c2] px-4 py-2.5 text-xs text-[#a12a2a] disabled:opacity-50"><Trash2 size={14} />{clearing ? 'در حال خالی کردن…' : 'خالی کردن سبد'}</button>
     </header>
     {error && <p role="alert" className="mb-4 border border-[#f0c2c2] bg-[#fdf2f2] p-3 text-xs text-[#a12a2a]">{error}</p>}
@@ -122,7 +110,7 @@ export function CartView() {
             <div className="flex justify-between gap-2">
               <div><Link href={`/products/${item.variant.product.slug}`} className="text-sm font-medium text-[#0b1b2b] hover:text-[#1d6fe0]">{item.variant.product.name}</Link>
                 <p className="mt-2 text-[11px] text-[#8a97a8]">SKU: {item.variant.sku} · {item.variant.title}{item.variant.product.brand?.name ? ` · ${item.variant.product.brand.name}` : ''}</p></div>
-              <button type="button" aria-label="حذف محصول" disabled={busyId === item.variantId} onClick={() => void mutate(item.variantId, () => cartApi.removeItem(item.variantId))} className="h-8 w-8 text-[#a12a2a] disabled:opacity-40"><Trash2 size={15} /></button>
+              <button type="button" aria-label="حذف محصول" disabled={busyId === item.variantId} onClick={() => void mutate(item.variantId, () => api.removeItem(item.variantId))} className="h-8 w-8 text-[#a12a2a] disabled:opacity-40"><Trash2 size={15} /></button>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <Quantity item={item} disabled={busyId === item.variantId || !!busyId} change={change} />
