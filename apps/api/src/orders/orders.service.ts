@@ -28,7 +28,7 @@ const orderSelect = {
       postalCode: true, countryCode: true, phone: true,
     },
   },
-};
+} as const;
 
 @Injectable()
 export class OrdersService {
