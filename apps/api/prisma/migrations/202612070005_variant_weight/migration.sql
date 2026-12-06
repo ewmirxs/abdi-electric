@@ -1,0 +1,2 @@
+ALTER TABLE "ProductVariant"
+  ADD COLUMN "weightGrams" INTEGER NOT NULL DEFAULT 0;

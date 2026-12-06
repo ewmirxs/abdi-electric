@@ -335,14 +335,14 @@ export type AdminProduct = {
   categories: { category: AdminCategory }[];
   images: { id: string; url: string; alt: string; position: number }[];
   variants: {
-    id: string; sku: string; title: string; price: number; currency: string; isActive: boolean;
+    id: string; sku: string; title: string; price: number; currency: string; weightGrams: number; isActive: boolean;
     inventory: { quantity: number; reserved: number; lowStockThreshold: number } | null;
   }[];
 };
 export type AdminProductInput = {
   name: string; slug: string; description: string; brandId?: string; categoryIds?: string[];
   images?: { url: string; alt: string; position?: number }[];
-  variants: { sku: string; title: string; attributes: Record<string, unknown>; price: number; currency: string; quantity: number; lowStockThreshold?: number }[];
+  variants: { sku: string; title: string; attributes: Record<string, unknown>; price: number; currency: string; weightGrams: number; quantity: number; lowStockThreshold?: number }[];
 };
 export const adminApi = {
   categories: () => apiRequest<AdminCategory[]>('/admin/products/categories'),
@@ -358,4 +358,23 @@ export const adminApi = {
       '/admin/products/' + encodeURIComponent(productId) + '/variants/' + encodeURIComponent(variantId) + '/inventory',
       { method: 'PATCH', body: { quantity, note } },
     ),
+};
+
+export type CheckoutPreview = {
+  address: Pick<CustomerAddress, 'id' | 'label' | 'recipient' | 'line1' | 'line2' | 'city' | 'region' | 'postalCode' | 'countryCode' | 'phone'>;
+  items: { variantId: string; sku: string; productName: string; title: string; quantity: number; unitPrice: number; currency: string; lineTotal: number; weightGrams: number; available: number }[];
+  subtotal: number;
+  currency: string;
+  totalWeightGrams: number;
+  shippingQuoted: boolean;
+  taxQuoted: boolean;
+  discountsApplied: boolean;
+  orderCanBePlaced: boolean;
+  notice: string;
+};
+export type ShippingRateOption = { serviceCode: string; serviceName: string; amount: number; currency: string; estimatedDays?: number };
+export const checkoutApi = {
+  preview: (addressId: string) => apiRequest<CheckoutPreview>('/checkout/preview', { method: 'POST', body: { addressId } }),
+  shippingRates: (addressId: string) =>
+    apiRequest<{ rates: ShippingRateOption[]; currency: string; totalWeightGrams: number }>('/checkout/shipping-rates', { method: 'POST', body: { addressId } }),
 };

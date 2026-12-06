@@ -23,5 +23,8 @@ import { OrdersController } from './orders/orders.controller';
 import { OrdersService } from './orders/orders.service';
 import { AdminProductsController } from './admin/admin-products.controller';
 import { AdminProductsService } from './admin/admin-products.service';
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'] }), ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }])], controllers: [ProductsController, AuthController, HealthController, CartController, GuestCartController, AddressController, WishlistController, OrdersController, AdminProductsController], providers: [PrismaService, ProductsService, AuthService, AccessTokenGuard, RolesGuard, InventoryService, CartService, AddressService, WishlistService, OrdersService, AdminProductsService, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
+import { CheckoutController } from './checkout/checkout.controller';
+import { CheckoutService } from './checkout/checkout.service';
+import { UnconfiguredShippingProvider } from './shipping/unconfigured-shipping.provider';
+@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'] }), ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }])], controllers: [ProductsController, AuthController, HealthController, CartController, GuestCartController, AddressController, WishlistController, OrdersController, AdminProductsController, CheckoutController], providers: [PrismaService, ProductsService, AuthService, AccessTokenGuard, RolesGuard, InventoryService, CartService, AddressService, WishlistService, OrdersService, AdminProductsService, CheckoutService, { provide: 'SHIPPING_PROVIDER', useClass: UnconfiguredShippingProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
 export class AppModule {}

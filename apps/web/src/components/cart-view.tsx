@@ -127,6 +127,9 @@ export function CartView() {
       <dl className="mt-4 space-y-3">{Object.entries(cart?.subtotalByCurrency ?? {}).map(([currency, amount]) => <div key={currency} className="flex justify-between text-sm"><dt className="text-[#5b6878]">جمع جزء ({currency})</dt><dd className="font-semibold text-[#0b1b2b]">{money(amount, currency)}</dd></div>)}</dl>
       <p className="mt-5 border-t border-[#e2e8f0] pt-4 text-[11px] leading-6 text-[#8a97a8]">هزینه ارسال، مالیات و پرداخت در این مرحله محاسبه نمی‌شود. افزودن به سبد موجودی را رزرو نمی‌کند و موجودی باید هنگام تسویه بررسی شود.</p>
     </div>
-    <Link href="/products" className="outline-button mt-5">ادامه خرید</Link>
+    {isAuthenticated
+      ? <Link href="/checkout" className="solid-button mt-5 w-full justify-center">ادامه به تسویه حساب</Link>
+      : <Link href="/account" className="solid-button mt-5 w-full justify-center">برای تسویه وارد حساب شوید</Link>}
+    <Link href="/products" className="outline-button mt-3">ادامه خرید</Link>
   </section>;
 }
