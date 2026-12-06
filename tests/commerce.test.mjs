@@ -26,7 +26,11 @@ test('migration history covers every Prisma model', async () => {
   const guestCartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070002_guest_cart/migration.sql', import.meta.url), 'utf8');
   const addressDefaultMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070003_address_default/migration.sql', import.meta.url), 'utf8');
   const addressCreatedAtMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070004_address_created_at/migration.sql', import.meta.url), 'utf8');
-  const migration = `${initialMigration}\n${cartMigration}\n${guestCartMigration}\n${addressDefaultMigration}\n${addressCreatedAtMigration}`;
+  const migration = `${initialMigration}
+${cartMigration}
+${guestCartMigration}
+${addressDefaultMigration}
+${addressCreatedAtMigration}`;
   const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(match => match[1]);
   const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
   assert.equal(tables.size, models.length);
@@ -66,4 +70,14 @@ test('wishlist is authenticated, user-scoped and limited to published products',
   assert.match(service, /userId_productId/);
   assert.match(service, /deleteMany\(\{ where: \{ userId, productId \} \}\)/);
   assert.match(robots, /'\/wishlist'/);
+});
+
+test('order history is customer-scoped and excludes payment secrets', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/orders/orders.service.ts', import.meta.url), 'utf8');
+  const controller = await readFile(new URL('../apps/api/src/orders/orders.controller.ts', import.meta.url), 'utf8');
+  assert.match(controller, /@UseGuards\(AccessTokenGuard\)/);
+  assert.match(service, /where: \{ userId \}/);
+  assert.match(service, /where: \{ userId, number \}/);
+  assert.doesNotMatch(service, /rawEvent|providerReference/);
 });

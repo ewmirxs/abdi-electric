@@ -19,6 +19,8 @@ Base path: `/api/v1` · OpenAPI UI: `/docs`
 | PATCH | `/cart/items/:variantId` | Bearer access token | Set a cart line quantity to 1–99 |
 | DELETE | `/cart/items/:variantId` | Bearer access token | Remove a cart line |
 | DELETE | `/cart` | Bearer access token | Empty the current cart |
+| GET | `/orders` | Bearer access token | List up to 50 most recent orders owned by the signed-in customer |
+| GET | `/orders/:number` | Bearer access token | Get one order by order number, scoped to the signed-in customer; payment secrets and raw provider events are never returned |
 | GET | `/wishlist` | Bearer access token | List the customer's saved published products |
 | POST | `/wishlist/:productId` | Bearer access token | Save a published product; repeated requests are idempotent |
 | DELETE | `/wishlist/:productId` | Bearer access token | Remove a product from the wishlist |
