@@ -16,6 +16,10 @@ A bilingual-ready commerce platform for electrical supplies, smart-home products
 
 Storefront: http://localhost:3000 · API: http://localhost:4000/api/v1 · Swagger: http://localhost:4000/docs
 
+Health endpoints:
+- `GET /api/v1/health/live`: process liveness.
+- `GET /api/v1/health/ready`: database readiness; returns HTTP 503 when PostgreSQL is unavailable.
+
 ## Workspaces
 - `apps/web`: Next.js storefront
 - `apps/api`: NestJS REST API, authentication, catalog and inventory domain
@@ -23,6 +27,8 @@ Storefront: http://localhost:3000 · API: http://localhost:4000/api/v1 · Swagge
 - `apps/api/prisma`: relational schema, initial migration and seed
 - `infra`: reverse-proxy configuration
 - `docs`: architecture, API, security, operations, deployment and delivery status
+
+The seed creates the base CUSTOMER and ADMIN roles, ABDI ELECTRIC brand, and seven electrical-product categories. It does not create sample products or fictional stock.
 
 ## Important launch constraints
 Payment and shipping provider interfaces are defined, but no live provider is configured. The default payment provider fails closed and does not create a payment. Customer registration/login and rotating refresh sessions are implemented at the API level; account UI, password recovery and email verification remain outstanding. Cart, checkout, order creation and administration APIs are not yet implemented. See [delivery status](docs/STATUS.md) for verified work and remaining requirements.
