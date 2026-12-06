@@ -23,9 +23,19 @@ test('migration history covers every Prisma model', async () => {
   const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
   const initialMigration = await readFile(new URL('../apps/api/prisma/migrations/202612060001_init/migration.sql', import.meta.url), 'utf8');
   const cartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070001_cart/migration.sql', import.meta.url), 'utf8');
-  const migration = `${initialMigration}\n${cartMigration}`;
+  const guestCartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070002_guest_cart/migration.sql', import.meta.url), 'utf8');
+  const migration = `${initialMigration}\n${cartMigration}\n${guestCartMigration}`;
   const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(match => match[1]);
   const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
   assert.equal(tables.size, models.length);
   assert.deepEqual(models.filter(model => !tables.has(model)), []);
+});
+
+test('guest cart migration enforces bounded quantities and opaque token storage', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070002_guest_cart/migration.sql', import.meta.url), 'utf8');
+  assert.match(migration, /"tokenHash" TEXT NOT NULL/);
+  assert.match(migration, /"expiresAt" TIMESTAMP/);
+  assert.match(migration, /CHECK \("quantity" >= 1 AND "quantity" <= 99\)/);
+  assert.doesNotMatch(migration, /"token" TEXT/i);
 });

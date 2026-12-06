@@ -231,3 +231,14 @@ export const cartApi = {
     apiRequest<Cart>(`/cart/items/${encodeURIComponent(variantId)}`, { method: 'DELETE' }),
   clear: () => apiRequest<Cart>('/cart', { method: 'DELETE' }),
 };
+
+export const guestCartApi = {
+  get: (signal?: AbortSignal) => apiRequest<Cart>('/cart/guest', { auth: false, signal }),
+  addItem: (variantId: string, quantity: number) =>
+    apiRequest<Cart>('/cart/guest/items', { method: 'POST', body: { variantId, quantity }, auth: false }),
+  updateItem: (variantId: string, quantity: number) =>
+    apiRequest<Cart>(`/cart/guest/items/${encodeURIComponent(variantId)}`, { method: 'PATCH', body: { quantity }, auth: false }),
+  removeItem: (variantId: string) =>
+    apiRequest<Cart>(`/cart/guest/items/${encodeURIComponent(variantId)}`, { method: 'DELETE', auth: false }),
+  clear: () => apiRequest<Cart>('/cart/guest', { method: 'DELETE', auth: false }),
+};

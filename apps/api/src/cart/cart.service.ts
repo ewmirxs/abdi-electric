@@ -162,6 +162,118 @@ export class CartService {
     return this.get(userId);
   }
 
+
+  async getGuest(tokenHash: string) {
+    const now = new Date();
+    let guest = await this.prisma.guestCart.findUnique({ where: { tokenHash } });
+    if (guest && guest.expiresAt <= now) {
+      await this.prisma.guestCart.delete({ where: { id: guest.id } });
+      guest = null;
+    }
+    if (!guest) {
+      guest = await this.prisma.guestCart.create({
+        data: { tokenHash, expiresAt: new Date(now.getTime() + 30 * 86400_000) },
+      });
+    } else {
+      guest = await this.prisma.guestCart.update({
+        where: { id: guest.id },
+        data: { expiresAt: new Date(now.getTime() + 30 * 86400_000) },
+      });
+    }
+    const cart = await this.prisma.guestCart.findUnique({
+      where: { id: guest.id },
+      include: { items: { ...cartInclude.items } },
+    });
+    if (!cart) throw new NotFoundException('Guest cart not found');
+    return this.present(cart);
+  }
+
+  async addGuest(tokenHash: string, variantId: string, quantity: number) {
+    this.assertQuantity(quantity);
+    const cart = await this.prisma.guestCart.findUnique({ where: { tokenHash } });
+    if (!cart || cart.expiresAt <= new Date()) throw new NotFoundException('Guest cart expired');
+    await this.prisma.$transaction(async (tx) => {
+      const variant = await tx.productVariant.findFirst({
+        where: { id: variantId, isActive: true, product: { status: 'PUBLISHED' } },
+        select: { id: true },
+      });
+      if (!variant) throw new NotFoundException('Product variant not found');
+      const key = { cartId_variantId: { cartId: cart.id, variantId } };
+      const existing = await tx.guestCartItem.findUnique({ where: key });
+      if (existing && existing.quantity + quantity > 99) {
+        throw new BadRequestException('A cart line cannot exceed 99 units');
+      }
+      await tx.guestCartItem.upsert({
+        where: key,
+        create: { cartId: cart.id, variantId, quantity },
+        update: { quantity: { increment: quantity } },
+      });
+    });
+    return this.getGuest(tokenHash);
+  }
+
+  async setGuestQuantity(tokenHash: string, variantId: string, quantity: number) {
+    this.assertQuantity(quantity);
+    const cart = await this.prisma.guestCart.findUnique({ where: { tokenHash } });
+    if (!cart || cart.expiresAt <= new Date()) throw new NotFoundException('Guest cart expired');
+    const result = await this.prisma.guestCartItem.updateMany({
+      where: { cartId: cart.id, variantId }, data: { quantity },
+    });
+    if (result.count !== 1) throw new NotFoundException('Cart item not found');
+    return this.getGuest(tokenHash);
+  }
+
+  async removeGuestItem(tokenHash: string, variantId: string) {
+    const cart = await this.prisma.guestCart.findUnique({ where: { tokenHash } });
+    if (cart) await this.prisma.guestCartItem.deleteMany({ where: { cartId: cart.id, variantId } });
+    return this.getGuest(tokenHash);
+  }
+
+  async clearGuest(tokenHash: string) {
+    const cart = await this.prisma.guestCart.findUnique({ where: { tokenHash } });
+    if (cart) await this.prisma.guestCartItem.deleteMany({ where: { cartId: cart.id } });
+    return this.getGuest(tokenHash);
+  }
+
+  async mergeGuestIntoUser(tokenHash: string | null | undefined, userId: string) {
+    if (!tokenHash) return this.get(userId);
+    await this.prisma.$transaction(async (tx) => {
+      const guest = await tx.guestCart.findUnique({
+        where: { tokenHash },
+        include: { items: true },
+      });
+      if (!guest) return;
+      if (guest.expiresAt <= new Date()) {
+        await tx.guestCart.delete({ where: { id: guest.id } });
+        return;
+      }
+      // Claim the guest cart before merging so parallel login requests cannot merge it twice.
+      const claimed = await tx.guestCart.deleteMany({
+        where: { id: guest.id, tokenHash },
+      });
+      if (claimed.count !== 1) return;
+      const userCart = await tx.cart.upsert({
+        where: { userId }, update: {}, create: { userId }, select: { id: true },
+      });
+      for (const item of guest.items) {
+        const validVariant = await tx.productVariant.findFirst({
+          where: { id: item.variantId, isActive: true, product: { status: 'PUBLISHED' } },
+          select: { id: true },
+        });
+        if (!validVariant) continue;
+        const key = { cartId_variantId: { cartId: userCart.id, variantId: item.variantId } };
+        const existing = await tx.cartItem.findUnique({ where: key });
+        const quantity = Math.min(99, item.quantity + (existing?.quantity ?? 0));
+        await tx.cartItem.upsert({
+          where: key,
+          create: { cartId: userCart.id, variantId: item.variantId, quantity },
+          update: { quantity },
+        });
+      }
+    });
+    return this.get(userId);
+  }
+
   private assertQuantity(quantity: number) {
     if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) {
       throw new BadRequestException('Quantity must be an integer between 1 and 99');

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ShoppingCart } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { cartApi, getErrorMessage } from '@/lib/store-api';
+import { cartApi, guestCartApi, getErrorMessage } from '@/lib/store-api';
 
 export function AddToCartButton({ variantId, quantity = 1, className = '', label = 'افزودن به سبد خرید' }: {
   variantId: string; quantity?: number; className?: string; label?: string;
@@ -13,13 +13,11 @@ export function AddToCartButton({ variantId, quantity = 1, className = '', label
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  if (!isLoading && !isAuthenticated) {
-    return <div className={className}><Link href="/account" className="solid-button w-full justify-center"><ShoppingCart size={16} />برای خرید وارد شوید</Link></div>;
-  }
   async function add() {
     setBusy(true); setMessage(''); setError('');
     try {
-      const cart = await cartApi.addItem(variantId, Math.min(99, Math.max(1, Math.trunc(quantity))));
+      const api = isAuthenticated ? cartApi : guestCartApi;
+      const cart = await api.addItem(variantId, Math.min(99, Math.max(1, Math.trunc(quantity))));
       setMessage(`به سبد اضافه شد؛ ${cart.itemCount} قلم در سبد خرید.`);
     } catch (e) { setError(getErrorMessage(e)); }
     finally { setBusy(false); }

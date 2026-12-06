@@ -2,11 +2,14 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, Post, Req, Res, Us
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { createHash } from 'node:crypto';
 import { AuthService } from './auth.service';
+import { CartService } from '../cart/cart.service';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { AccessTokenGuard } from './access-token.guard';
 
 const COOKIE_NAME = 'abdi_electric_refresh';
+const GUEST_CART_COOKIE = 'abdi_electric_guest_cart';
 const cookieOptions = (secure: boolean, maxAge: number) =>
   `${COOKIE_NAME}={TOKEN}; HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
 
@@ -14,7 +17,20 @@ const cookieOptions = (secure: boolean, maxAge: number) =>
 @Throttle({ default: { limit: 10, ttl: 60000 } })
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService, private readonly cart: CartService) {}
+
+  private async mergeGuestCart(req: Request, res: Response, userId: string) {
+    const pair = (req.headers.cookie ?? '').split(';').map((part) => part.trim())
+      .find((part) => part.startsWith(`${GUEST_CART_COOKIE}=`));
+    if (!pair) return;
+    let token = '';
+    try { token = decodeURIComponent(pair.slice(GUEST_CART_COOKIE.length + 1)); } catch { return; }
+    if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return;
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    await this.cart.mergeGuestIntoUser(tokenHash, userId);
+    const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+    res.append('Set-Cookie', `${GUEST_CART_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api/v1; Max-Age=0${secure}`);
+  }
 
   private assertOrigin(req: Request) {
     const origin = req.headers.origin;
@@ -27,7 +43,7 @@ export class AuthController {
   }
 
   private setRefresh(res: Response, token: string, secure: boolean) {
-    res.setHeader(
+    res.append(
       'Set-Cookie',
       cookieOptions(secure, 30 * 86400).replace('{TOKEN}', encodeURIComponent(token)),
     );
@@ -41,6 +57,7 @@ export class AuthController {
   ) {
     this.assertOrigin(req);
     const result = await this.auth.register(dto);
+    await this.mergeGuestCart(req, res, result.user.id);
     this.setRefresh(res, result.session.refreshToken, process.env.NODE_ENV === 'production');
     return {
       user: result.user,
@@ -58,6 +75,7 @@ export class AuthController {
   ) {
     this.assertOrigin(req);
     const result = await this.auth.login(dto);
+    await this.mergeGuestCart(req, res, result.user.id);
     this.setRefresh(res, result.session.refreshToken, process.env.NODE_ENV === 'production');
     return {
       user: result.user,
