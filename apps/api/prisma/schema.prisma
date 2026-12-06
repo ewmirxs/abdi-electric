@@ -112,6 +112,7 @@ model Address {
   countryCode String
   phone String?
   isDefault Boolean @default(false)
+  createdAt DateTime @default(now())
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   orders Order[]
   @@index([userId])
