@@ -91,6 +91,7 @@ export function AccountPanel() {
         <AddressBook />
         <div className="flex flex-wrap gap-3 border-t border-[#e2e8f0] pt-5">
           <Link href="/cart" className="solid-button">مشاهده سبد خرید</Link>
+          <Link href="/wishlist" className="outline-button">علاقه‌مندی‌ها</Link>
           <Link href="/products" className="outline-button">ادامه خرید</Link>
           <button onClick={signOut} disabled={busy} className="inline-flex items-center gap-2 border border-[#f0c2c2] px-4 py-3 text-xs text-[#a12a2a] disabled:opacity-50"><LogOut size={15} />{busy ? 'در حال خروج…' : 'خروج'}</button>
         </div>
