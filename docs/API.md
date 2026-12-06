@@ -21,7 +21,7 @@ Base path: `/api/v1` · OpenAPI UI: `/docs`
 | DELETE | `/cart` | Bearer access token | Empty the current cart |
 | GET | `/addresses` | Bearer access token | List the signed-in customer's saved addresses |
 | POST | `/addresses` | Bearer access token | Create a customer address; the first address is the default |
-| PATCH | `/addresses/:id` | Bearer access token | Update an address or make it the default; order-linked addresses are immutable |
+| PATCH | `/addresses/:id` | Bearer access token | Update an address or make it the default; details of order-linked addresses are immutable |
 | DELETE | `/addresses/:id` | Bearer access token | Delete an unused address and promote another address if needed |
 | POST | `/auth/register` | Public, throttled | Create customer account, hash password, create refresh session |
 | POST | `/auth/login` | Public, throttled | Verify Argon2id password and issue access/refresh tokens |
