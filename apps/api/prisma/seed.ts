@@ -1,11 +1,61 @@
 import { PrismaClient } from '@prisma/client';
+
 const prisma = new PrismaClient();
+
+const categories = [
+  { name: 'Electrical Supplies', slug: 'electrical-supplies' },
+  { name: 'Lighting', slug: 'lighting' },
+  { name: 'Smart Home & Automation', slug: 'smart-home-automation' },
+  { name: 'CCTV & Security', slug: 'cctv-security' },
+  { name: 'Industrial Equipment', slug: 'industrial-equipment' },
+  { name: 'Wires & Cables', slug: 'wires-cables' },
+  { name: 'Switches & Sockets', slug: 'switches-sockets' },
+];
+
 async function main() {
-  await prisma.role.upsert({ where: { name: 'CUSTOMER' }, update: {}, create: { name: 'CUSTOMER', description: 'Default customer role' } });
-  await prisma.role.upsert({ where: { name: 'ADMIN' }, update: {}, create: { name: 'ADMIN', description: 'Store administrator' } });
-  const category = await prisma.category.upsert({ where: { slug: 'everyday-essentials' }, update: {}, create: { name: 'Everyday Essentials', slug: 'everyday-essentials' } });
-  const brand = await prisma.brand.upsert({ where: { slug: 'atelier-house' }, update: {}, create: { name: 'Atelier House', slug: 'atelier-house' } });
-  const product = await prisma.product.upsert({ where: { slug: 'minimal-weekender' }, update: {}, create: { name: 'The Minimal Weekender', slug: 'minimal-weekender', description: 'A considered carryall for short escapes, crafted with durable materials and thoughtful details.', status: 'PUBLISHED', brandId: brand.id, categories: { create: { categoryId: category.id } }, images: { create: [{ url: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000', alt: 'Minimal travel bag', position: 0 }] }, variants: { create: { sku: 'AH-WEEKENDER-01', title: 'One size · Sand', attributes: { color: 'Sand', size: 'One size' }, price: 18900, currency: 'USD', inventory: { create: { quantity: 24 } } } } } });
-  console.log(`Seeded catalog product: ${product.name}`);
+  // Keep legacy records for referential integrity, but hide the former demo product.
+  await prisma.product.updateMany({
+    where: { slug: 'minimal-weekender' },
+    data: { status: 'DRAFT' },
+  });
+
+  await prisma.role.upsert({
+    where: { name: 'CUSTOMER' },
+    update: {},
+    create: { name: 'CUSTOMER', description: 'Default customer role' },
+  });
+  await prisma.role.upsert({
+    where: { name: 'ADMIN' },
+    update: {},
+    create: { name: 'ADMIN', description: 'Store administrator' },
+  });
+
+  for (const category of categories) {
+    await prisma.category.upsert({
+      where: { slug: category.slug },
+      update: { name: category.name },
+      create: category,
+    });
+  }
+
+  await prisma.brand.upsert({
+    where: { slug: 'abdi-electric' },
+    update: { name: 'ABDI ELECTRIC' },
+    create: {
+      name: 'ABDI ELECTRIC',
+      slug: 'abdi-electric',
+      description: 'Electrical supplies, lighting, smart-home and industrial equipment.',
+    },
+  });
+
+  console.log(`Seeded ${categories.length} ABDI ELECTRIC catalog categories and base roles.`);
 }
-main().finally(() => prisma.$disconnect());
+
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

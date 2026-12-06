@@ -1,3 +1,24 @@
-import Link from 'next/link';import {StoreHeader} from '@/components/store-header';import {StoreFooter} from '@/components/store-footer';
-export const metadata={title:'Your account'};
-export default function Account(){return <><StoreHeader/><main className="shell py-20 min-h-[50vh]"><div className="eyebrow">Your Atelier</div><h1 className="serif text-5xl mt-4">Account access.</h1><p className="text-sm text-[#777b73] mt-5 max-w-lg leading-7">Secure registration, login, refresh-token rotation and profile endpoints exist in the API, but the account interface is not connected yet. Password recovery and email verification are not implemented. No insecure demo login is provided.</p><Link href="/" className="outline-button mt-8">Return home</Link></main><StoreFooter/></>}
+import { StoreHeader } from '@/components/store-header';
+import { StoreFooter } from '@/components/store-footer';
+import { AccountPanel } from '@/components/account-panel';
+
+export const metadata = { title: 'حساب کاربری', robots: { index: false, follow: false } };
+
+export default function AccountPage() {
+  return (
+    <>
+      <StoreHeader />
+      <main lang="fa" dir="rtl" className="shell min-h-[50vh] py-16">
+        <div className="eyebrow">حساب کاربری عبدی الکتریک</div>
+        <h1 className="mt-4 mb-8 text-3xl font-semibold text-[#0b1b2b] md:text-4xl">
+          ورود و ثبت‌نام
+        </h1>
+        <AccountPanel />
+        <p className="mx-auto mt-6 max-w-lg text-center text-[11px] leading-6 text-[#8a97a8]">
+          بازیابی رمز عبور و تأیید ایمیل هنوز در دسترس نیست.
+        </p>
+      </main>
+      <StoreFooter />
+    </>
+  );
+}

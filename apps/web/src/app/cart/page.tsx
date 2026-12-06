@@ -1,3 +1,21 @@
-import Link from 'next/link';import {StoreHeader} from '@/components/store-header';import {StoreFooter} from '@/components/store-footer';
-export const metadata={title:'Your bag'};
-export default function Cart(){return <><StoreHeader/><main className="shell py-20 min-h-[50vh]"><div className="eyebrow">Your selection</div><h1 className="serif text-5xl mt-4">Your bag.</h1><p className="text-sm text-[#777b73] mt-5 max-w-lg leading-7">The shopping bag and checkout are not enabled yet. They will be connected to server-side cart, inventory reservation and verified payment workflows before orders can be placed.</p><Link href="/products" className="solid-button mt-8">Explore the collection</Link></main><StoreFooter/></>}
+import { StoreHeader } from '@/components/store-header';
+import { StoreFooter } from '@/components/store-footer';
+import { CartView } from '@/components/cart-view';
+
+export const metadata = { title: 'سبد خرید', robots: { index: false, follow: false } };
+
+export default function CartPage() {
+  return (
+    <>
+      <StoreHeader />
+      <main lang="fa" dir="rtl" className="shell min-h-[50vh] py-16">
+        <div className="eyebrow mb-4">ABDI ELECTRIC</div>
+        <h1 className="mb-8 text-3xl font-semibold text-[#0b1b2b] md:text-4xl">
+          سبد خرید شما
+        </h1>
+        <CartView />
+      </main>
+      <StoreFooter />
+    </>
+  );
+}

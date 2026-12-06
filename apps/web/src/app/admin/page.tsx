@@ -1,3 +1,36 @@
-import Link from 'next/link';import {StoreHeader} from '@/components/store-header';import {StoreFooter} from '@/components/store-footer';
-export const metadata={title:'Studio administration'};
-export default function Admin(){return <><StoreHeader/><main className="shell py-16 min-h-[55vh]"><div className="eyebrow">Atelier studio</div><h1 className="serif text-5xl mt-4">Administration</h1><p className="text-sm text-[#777b73] mt-4 max-w-xl leading-7">The management workspace is being connected to authenticated administration APIs. Access is not enabled until identity, role permissions and audit controls are complete.</p><div className="mt-10 border border-[#e7e8e2] p-6 max-w-2xl"><div className="text-xs uppercase tracking-widest">Protected workspace</div><p className="text-sm text-[#777b73] mt-3">No administrative actions are exposed without server-enforced authorization.</p><Link href="/" className="outline-button mt-6">Return to storefront</Link></div></main><StoreFooter/></>}
+import Link from 'next/link';
+import { StoreHeader } from '@/components/store-header';
+import { StoreFooter } from '@/components/store-footer';
+
+export const metadata = { title: 'مدیریت فروشگاه', robots: { index: false, follow: false } };
+
+export default function AdminPage() {
+  return (
+    <>
+      <StoreHeader />
+      <main lang="fa" dir="rtl" className="shell min-h-[55vh] py-16">
+        <div className="eyebrow">مدیریت عبدی الکتریک</div>
+        <h1 className="mt-4 text-3xl font-semibold text-[#0b1b2b] md:text-4xl">
+          پنل مدیریت فروشگاه
+        </h1>
+        <p className="mt-4 max-w-xl text-sm leading-8 text-[#5b6878]">
+          پنل مدیریت در حال اتصال به APIهای مدیریتی احراز هویت‌شده است. تا زمان
+          تکمیل کنترل دسترسی نقش‌ها، مجوزها و ثبت رویدادهای مدیریتی، دسترسی
+          مدیریتی فعال نخواهد شد.
+        </p>
+        <div className="mt-10 max-w-2xl border border-[#e2e8f0] bg-white p-6">
+          <div className="text-sm font-semibold text-[#0b1b2b]">
+            فضای مدیریتی محافظت‌شده
+          </div>
+          <p className="mt-3 text-sm leading-7 text-[#5b6878]">
+            در حال حاضر هیچ عملیات مدیریتی بدون مجوزدهی سمت سرور در دسترس نیست.
+          </p>
+          <Link href="/" className="outline-button mt-6">
+            بازگشت به فروشگاه
+          </Link>
+        </div>
+      </main>
+      <StoreFooter />
+    </>
+  );
+}
