@@ -123,8 +123,8 @@ export function refreshSession(): Promise<AuthTokens | null> {
       notifyRefresh(tokens);
       return tokens;
     } catch {
-      // A transient network failure must not erase a still-valid in-memory token.
-      notifyRefresh(null);
+      // A network failure is not proof that the refresh session is invalid.
+      // Keep the in-memory token and let the caller surface the connectivity error.
       return null;
     } finally {
       refreshPromise = null;
