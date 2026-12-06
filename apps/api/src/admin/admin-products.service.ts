@@ -69,6 +69,7 @@ export class AdminProductsService {
                 title: variant.title.trim(),
                 attributes: variant.attributes as Prisma.InputJsonValue,
                 price: variant.price,
+                weightGrams: variant.weightGrams,
                 currency: variant.currency ?? 'IRT',
                 isActive: variant.isActive ?? true,
                 inventory: {
