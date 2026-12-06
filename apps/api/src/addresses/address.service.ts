@@ -44,8 +44,10 @@ export class AddressService {
       const current = await tx.address.findFirst({ where: { id, userId } });
       if (!current) throw new NotFoundException('Address not found');
       const usedByOrder = await tx.order.count({ where: { shippingAddressId: id } });
-      if (usedByOrder > 0) {
-        throw new ConflictException('This address is attached to an order. Create a new address instead of editing it.');
+      const detailFields = ['label', 'recipient', 'line1', 'line2', 'city', 'region', 'postalCode', 'countryCode', 'phone'] as const;
+      const changesAddressDetails = detailFields.some((field) => input[field] !== undefined);
+      if (usedByOrder > 0 && changesAddressDetails) {
+        throw new ConflictException('This address is attached to an order. Create a new address instead of editing its details.');
       }
       if (input.isDefault === false && current.isDefault) {
         throw new BadRequestException('Choose another default address before clearing this one.');
