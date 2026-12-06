@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
@@ -47,6 +48,41 @@ async function main() {
       description: 'Electrical supplies, lighting, smart-home and industrial equipment.',
     },
   });
+
+
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (Boolean(adminEmail) !== Boolean(adminPassword)) {
+    throw new Error('Set both ADMIN_EMAIL and ADMIN_PASSWORD to bootstrap an administrator.');
+  }
+  if (adminEmail && adminPassword) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) throw new Error('ADMIN_EMAIL must be a valid email address.');
+    if (adminPassword.length < 12) throw new Error('ADMIN_PASSWORD must contain at least 12 characters.');
+    const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'ADMIN' } });
+    let admin = await prisma.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
+    if (!admin) {
+      const passwordHash = await argon2.hash(adminPassword, {
+        type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1,
+      });
+      admin = await prisma.user.create({
+        data: {
+          email: adminEmail,
+          passwordHash,
+          firstName: process.env.ADMIN_FIRST_NAME?.trim() || 'Store',
+          lastName: process.env.ADMIN_LAST_NAME?.trim() || 'Administrator',
+          roles: { create: { roleId: adminRole.id } },
+        },
+        select: { id: true },
+      });
+    } else {
+      await prisma.userRole.upsert({
+        where: { userId_roleId: { userId: admin.id, roleId: adminRole.id } },
+        update: {},
+        create: { userId: admin.id, roleId: adminRole.id },
+      });
+    }
+    console.log(`Bootstrapped administrator account: ${adminEmail}`);
+  }
 
   console.log(`Seeded ${categories.length} ABDI ELECTRIC catalog categories and base roles.`);
 }
