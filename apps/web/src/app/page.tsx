@@ -50,42 +50,49 @@ const categories = [
   {
     name: 'سیم و کابل',
     englishName: 'Wires & Cables',
+    slug: 'wires-cables',
     note: 'سیم مفتولی، کابل افشان، کابل قدرت و کنترل',
     icon: Cable,
   },
   {
     name: 'کلید و پریز',
     englishName: 'Switches & Sockets',
+    slug: 'switches-sockets',
     note: 'کلیدهای برق، پریزهای معمولی و ارت‌دار',
     icon: ToggleLeft,
   },
   {
     name: 'روشنایی و LED',
     englishName: 'Lighting & LED',
+    slug: 'lighting',
     note: 'لامپ، پروژکتور، نوار LED و چراغ خطی',
     icon: Lightbulb,
   },
   {
     name: 'خانه هوشمند',
     englishName: 'Smart Home',
+    slug: 'smart-home-automation',
     note: 'کلید هوشمند، سنسور و کنترل روشنایی',
     icon: HomeIcon,
   },
   {
     name: 'دوربین مداربسته',
     englishName: 'CCTV & Security',
+    slug: 'cctv-security',
     note: 'دوربین، دستگاه ضبط و تجهیزات حفاظتی',
     icon: Camera,
   },
   {
     name: 'تجهیزات صنعتی',
     englishName: 'Industrial Equipment',
+    slug: 'industrial-equipment',
     note: 'کنتاکتور، رله، تابلو برق و اتوماسیون',
     icon: Factory,
   },
   {
-    name: 'لوازم نصب و تأسیسات',
-    englishName: 'Installation Supplies',
+    name: 'تجهیزات برق عمومی',
+    englishName: 'Electrical Supplies',
+    slug: 'electrical-supplies',
     note: 'جعبه، لوله، اتصالات و ابزار نصب',
     icon: Wrench,
   },
@@ -262,7 +269,7 @@ export default async function Home() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {categories.map(({ name, englishName, note, icon: Icon }) => (
+            {categories.map(({ name, englishName, slug, note, icon: Icon }) => (
               <Link
                 key={name}
                 href="/products"
