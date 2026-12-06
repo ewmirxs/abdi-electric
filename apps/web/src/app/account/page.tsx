@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
 
-export const metadata = { title: 'حساب کاربری' };
+export const metadata = { title: 'حساب کاربری', robots: { index: false, follow: false } };
 
 export default function AccountPage() {
   return (
