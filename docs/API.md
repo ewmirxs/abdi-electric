@@ -19,6 +19,8 @@ Base path: `/api/v1` · OpenAPI UI: `/docs`
 | PATCH | `/cart/items/:variantId` | Bearer access token | Set a cart line quantity to 1–99 |
 | DELETE | `/cart/items/:variantId` | Bearer access token | Remove a cart line |
 | DELETE | `/cart` | Bearer access token | Empty the current cart |
+| POST | `/checkout/preview` | Bearer access token | Validate the signed-in customer's address, cart, live prices, available stock and total product weight; creates no order or reservation |
+| POST | `/checkout/shipping-rates` | Bearer access token | Request shipping rates from the configured shipping provider |
 | GET | `/admin/products/brands` | Bearer access token + ADMIN role | List brands for product creation |
 | GET | `/admin/products/categories` | Bearer access token + ADMIN role | List categories for product creation |
 | GET | `/admin/products` | Bearer access token + ADMIN role | List products, variants and internal inventory data |
