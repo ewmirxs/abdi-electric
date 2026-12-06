@@ -21,7 +21,7 @@ export class AddressService {
   async create(userId: string, input: CreateAddressDto) {
     return this.prisma.$transaction(async (tx) => {
       const count = await tx.address.count({ where: { userId } });
-      const isDefault = input.isDefault ?? count === 0;
+      const isDefault = count === 0 || input.isDefault === true;
       if (isDefault) await tx.address.updateMany({ where: { userId }, data: { isDefault: false } });
       return tx.address.create({
         data: {
