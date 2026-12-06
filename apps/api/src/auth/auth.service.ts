@@ -84,6 +84,7 @@ export class AuthService {
         lastName: true,
         phone: true,
         status: true,
+        roles: { select: { role: { select: { name: true } } } },
       },
     });
     if (
@@ -100,6 +101,7 @@ export class AuthService {
       lastName: user.lastName,
       phone: user.phone,
       status: user.status,
+      roles: user.roles.map((item) => item.role.name),
     };
     return { user: safeUser, session: await this.issueSession(user.id) };
   }
