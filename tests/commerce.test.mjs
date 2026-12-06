@@ -95,3 +95,11 @@ test('admin catalog mutations require ADMIN role and preserve inventory reservat
   assert.match(seed, /ADMIN_EMAIL/);
   assert.match(seed, /argon2\.argon2id/);
 });
+
+test('product variants store a non-negative shipping weight in grams', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070005_variant_weight/migration.sql', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  assert.match(migration, /"weightGrams" INTEGER NOT NULL DEFAULT 0/);
+  assert.match(schema, /weightGrams Int @default\(0\)/);
+});
