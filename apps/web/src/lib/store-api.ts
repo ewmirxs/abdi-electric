@@ -361,7 +361,7 @@ export const adminApi = {
 };
 
 export type CheckoutPreview = {
-  address: CustomerAddress;
+  address: Pick<CustomerAddress, 'id' | 'label' | 'recipient' | 'line1' | 'line2' | 'city' | 'region' | 'postalCode' | 'countryCode' | 'phone'>;
   items: { variantId: string; sku: string; productName: string; title: string; quantity: number; unitPrice: number; currency: string; lineTotal: number; weightGrams: number; available: number }[];
   subtotal: number;
   currency: string;
