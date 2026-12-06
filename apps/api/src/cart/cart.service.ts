@@ -247,6 +247,11 @@ export class CartService {
         await tx.guestCart.delete({ where: { id: guest.id } });
         return;
       }
+      // Claim the guest cart before merging so parallel login requests cannot merge it twice.
+      const claimed = await tx.guestCart.deleteMany({
+        where: { id: guest.id, tokenHash },
+      });
+      if (claimed.count !== 1) return;
       const userCart = await tx.cart.upsert({
         where: { userId }, update: {}, create: { userId }, select: { id: true },
       });
@@ -265,7 +270,6 @@ export class CartService {
           update: { quantity },
         });
       }
-      await tx.guestCart.delete({ where: { id: guest.id } });
     });
     return this.get(userId);
   }
