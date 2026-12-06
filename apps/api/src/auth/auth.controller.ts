@@ -29,7 +29,7 @@ export class AuthController {
     const tokenHash = createHash('sha256').update(token).digest('hex');
     await this.cart.mergeGuestIntoUser(tokenHash, userId);
     const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-    res.append('Set-Cookie', `${GUEST_CART_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api/v1/cart/guest; Max-Age=0${secure}`);
+    res.append('Set-Cookie', `${GUEST_CART_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api/v1; Max-Age=0${secure}`);
   }
 
   private assertOrigin(req: Request) {
@@ -43,7 +43,7 @@ export class AuthController {
   }
 
   private setRefresh(res: Response, token: string, secure: boolean) {
-    res.setHeader(
+    res.append(
       'Set-Cookie',
       cookieOptions(secure, 30 * 86400).replace('{TOKEN}', encodeURIComponent(token)),
     );
