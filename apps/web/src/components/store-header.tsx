@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight, Search, ShoppingBag, UserRound } from 'lucide-react';
+import { Search, ShoppingBag, UserRound } from 'lucide-react';
 
 export function StoreHeader() {
   return (
@@ -33,9 +33,6 @@ export function StoreHeader() {
           </Link>
           <Link aria-label="سبد خرید" href="/cart" className="text-[#454a43]">
             <ShoppingBag size={18} strokeWidth={1.5} />
-          </Link>
-          <Link href="/admin" className="desktop-nav nav-link flex items-center gap-1">
-            مدیریت <ArrowUpRight size={12} />
           </Link>
         </div>
       </header>
