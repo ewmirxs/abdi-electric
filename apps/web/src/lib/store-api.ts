@@ -359,3 +359,22 @@ export const adminApi = {
       { method: 'PATCH', body: { quantity, note } },
     ),
 };
+
+export type CheckoutPreview = {
+  address: CustomerAddress;
+  items: { variantId: string; sku: string; productName: string; title: string; quantity: number; unitPrice: number; currency: string; lineTotal: number; weightGrams: number; available: number }[];
+  subtotal: number;
+  currency: string;
+  totalWeightGrams: number;
+  shippingQuoted: boolean;
+  taxQuoted: boolean;
+  discountsApplied: boolean;
+  orderCanBePlaced: boolean;
+  notice: string;
+};
+export type ShippingRateOption = { serviceCode: string; serviceName: string; amount: number; currency: string; estimatedDays?: number };
+export const checkoutApi = {
+  preview: (addressId: string) => apiRequest<CheckoutPreview>('/checkout/preview', { method: 'POST', body: { addressId } }),
+  shippingRates: (addressId: string) =>
+    apiRequest<{ rates: ShippingRateOption[]; currency: string; totalWeightGrams: number }>('/checkout/shipping-rates', { method: 'POST', body: { addressId } }),
+};
