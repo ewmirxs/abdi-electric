@@ -1,0 +1,89 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import type { CreateAddressDto, UpdateAddressDto } from './address.dto';
+
+@Injectable()
+export class AddressService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  list(userId: string) {
+    return this.prisma.address.findMany({
+      where: { userId },
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+      select: {
+        id: true, label: true, recipient: true, line1: true, line2: true,
+        city: true, region: true, postalCode: true, countryCode: true,
+        phone: true, isDefault: true,
+      },
+    });
+  }
+
+  async create(userId: string, input: CreateAddressDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const count = await tx.address.count({ where: { userId } });
+      const isDefault = count === 0 || input.isDefault === true;
+      if (isDefault) await tx.address.updateMany({ where: { userId }, data: { isDefault: false } });
+      return tx.address.create({
+        data: {
+          ...input,
+          userId,
+          countryCode: input.countryCode.toUpperCase(),
+          isDefault,
+        },
+        select: {
+          id: true, label: true, recipient: true, line1: true, line2: true,
+          city: true, region: true, postalCode: true, countryCode: true,
+          phone: true, isDefault: true,
+        },
+      });
+    });
+  }
+
+  async update(userId: string, id: string, input: UpdateAddressDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.address.findFirst({ where: { id, userId } });
+      if (!current) throw new NotFoundException('Address not found');
+      const usedByOrder = await tx.order.count({ where: { shippingAddressId: id } });
+      if (usedByOrder > 0) {
+        throw new ConflictException('This address is attached to an order. Create a new address instead of editing it.');
+      }
+      if (input.isDefault === false && current.isDefault) {
+        throw new BadRequestException('Choose another default address before clearing this one.');
+      }
+      if (input.isDefault === true) {
+        await tx.address.updateMany({ where: { userId, id: { not: id } }, data: { isDefault: false } });
+      }
+      return tx.address.update({
+        where: { id },
+        data: {
+          ...input,
+          ...(input.countryCode ? { countryCode: input.countryCode.toUpperCase() } : {}),
+        },
+        select: {
+          id: true, label: true, recipient: true, line1: true, line2: true,
+          city: true, region: true, postalCode: true, countryCode: true,
+          phone: true, isDefault: true,
+        },
+      });
+    });
+  }
+
+  async remove(userId: string, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.address.findFirst({ where: { id, userId } });
+      if (!current) throw new NotFoundException('Address not found');
+      const usedByOrder = await tx.order.count({ where: { shippingAddressId: id } });
+      if (usedByOrder > 0) {
+        throw new ConflictException('This address is attached to an order and cannot be deleted.');
+      }
+      await tx.address.delete({ where: { id } });
+      if (current.isDefault) {
+        const next = await tx.address.findFirst({
+          where: { userId }, orderBy: { createdAt: 'desc' }, select: { id: true },
+        });
+        if (next) await tx.address.update({ where: { id: next.id }, data: { isDefault: true } });
+      }
+      return { success: true };
+    });
+  }
+}
