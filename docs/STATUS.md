@@ -41,6 +41,7 @@ Last updated: 2026-12-07
 - Implement and test real payment provider, signed webhook verification, reconciliation, refunds and failure handling.
 - Implement shipping quotes, shipment creation and tracking integrations.
 - Complete admin dashboard and protected CRUD/reporting APIs with permission enforcement and audit trails.
+- Admin catalog UI and role-protected product/inventory APIs are implemented. Administrator bootstrap uses optional ADMIN_EMAIL/ADMIN_PASSWORD environment variables.
 - Finish password reset, email verification and reviews APIs/UI. Order history is read-only until checkout and order creation are implemented.
 - Add complete English locale routes and translation coverage; review RTL behavior, currency/tax/shipping locale policies.
 - Add integration tests, auth abuse tests, inventory concurrency tests and Playwright E2E coverage.
