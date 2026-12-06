@@ -9,7 +9,7 @@ import {
   Camera,
   Cpu,
   Factory,
-  Home,
+  Home as HomeIcon,
   Lightbulb,
   PackageCheck,
   Plug,
@@ -69,7 +69,7 @@ const categories = [
     name: 'خانه هوشمند',
     englishName: 'Smart Home',
     note: 'کلید هوشمند، سنسور و کنترل روشنایی',
-    icon: Home,
+    icon: HomeIcon,
   },
   {
     name: 'دوربین مداربسته',
@@ -163,7 +163,7 @@ export default async function Home() {
   return (
     <>
       <StoreHeader />
-      <main dir="rtl">
+      <main lang="fa" dir="rtl">
         {/* Hero */}
         <section className="bg-[#0b1b2b] text-white">
           <div className="shell grid gap-12 py-20 md:grid-cols-2 md:items-center md:py-28">
