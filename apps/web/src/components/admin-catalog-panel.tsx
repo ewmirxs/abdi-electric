@@ -96,6 +96,7 @@ export function AdminCatalogPanel() {
     setBusy(true); setError(''); setNotice('');
     try {
       await adminApi.setInventory(product.id, variantId, quantity, 'ویرایش موجودی از پنل مدیریت');
+      setStockDrafts((current) => ({ ...current, [variantId]: String(quantity) }));
       setNotice('موجودی به‌روزرسانی شد.');
       await load();
     } catch (reason) { setError(getErrorMessage(reason)); }
