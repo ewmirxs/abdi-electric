@@ -13,10 +13,11 @@ const categories = [
 ];
 
 async function main() {
-  // Remove the former starter storefront's fictional product and taxonomy on re-seed.
-  await prisma.product.deleteMany({ where: { slug: 'minimal-weekender' } });
-  await prisma.brand.deleteMany({ where: { slug: 'atelier-house' } });
-  await prisma.category.deleteMany({ where: { slug: 'everyday-essentials' } });
+  // Keep legacy records for referential integrity, but hide the former demo product.
+  await prisma.product.updateMany({
+    where: { slug: 'minimal-weekender' },
+    data: { status: 'DRAFT' },
+  });
 
   await prisma.role.upsert({
     where: { name: 'CUSTOMER' },
