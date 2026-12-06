@@ -25,7 +25,8 @@ test('migration history covers every Prisma model', async () => {
   const cartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070001_cart/migration.sql', import.meta.url), 'utf8');
   const guestCartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070002_guest_cart/migration.sql', import.meta.url), 'utf8');
   const addressDefaultMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070003_address_default/migration.sql', import.meta.url), 'utf8');
-  const migration = `${initialMigration}\n${cartMigration}\n${guestCartMigration}\n${addressDefaultMigration}`;
+  const addressCreatedAtMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070004_address_created_at/migration.sql', import.meta.url), 'utf8');
+  const migration = `${initialMigration}\n${cartMigration}\n${guestCartMigration}\n${addressDefaultMigration}\n${addressCreatedAtMigration}`;
   const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(match => match[1]);
   const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
   assert.equal(tables.size, models.length);
@@ -46,4 +47,10 @@ test('address defaults are unique per customer', async () => {
   const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070003_address_default/migration.sql', import.meta.url), 'utf8');
   assert.match(migration, /CREATE UNIQUE INDEX "Address_single_default_per_user_key"/);
   assert.match(migration, /WHERE "isDefault" = TRUE/);
+});
+
+test('customer addresses receive a creation timestamp for stable ordering', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070004_address_created_at/migration.sql', import.meta.url), 'utf8');
+  assert.match(migration, /ADD COLUMN "createdAt" TIMESTAMP\(3\) NOT NULL DEFAULT CURRENT_TIMESTAMP/);
 });
