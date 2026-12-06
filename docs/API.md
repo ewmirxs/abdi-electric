@@ -9,15 +9,24 @@ Base path: `/api/v1` · OpenAPI UI: `/docs`
 | GET | `/health/ready` | Public | PostgreSQL readiness; returns HTTP 503 if the database is unavailable |
 | GET | `/products` | Public | Published catalog list with query, category, page and limit parameters |
 | GET | `/products/:slug` | Public | Published product detail, variants, available inventory and approved reviews |
-| GET | `/cart/guest` | Public, HttpOnly guest cookie | Get or create a 30-day guest cart; the raw guest token is never stored in the database |\n| POST | `/cart/guest/items` | Public, HttpOnly guest cookie | Add a published product variant to a guest cart; quantity must be 1–99 |\n| PATCH | `/cart/guest/items/:variantId` | Public, HttpOnly guest cookie | Set a guest cart line quantity to 1–99 |\n| DELETE | `/cart/guest/items/:variantId` | Public, HttpOnly guest cookie | Remove a guest cart line |\n| DELETE | `/cart/guest` | Public, HttpOnly guest cookie | Empty a guest cart |\n| GET | `/cart` | Bearer access token | Get or create the authenticated customer's cart |
+| GET | `/cart/guest` | Public, HttpOnly guest cookie | Get or create a 30-day guest cart; the raw guest token is never stored in the database |
+| POST | `/cart/guest/items` | Public, HttpOnly guest cookie | Add a published product variant to a guest cart; quantity must be 1–99 |
+| PATCH | `/cart/guest/items/:variantId` | Public, HttpOnly guest cookie | Set a guest cart line quantity to 1–99 |
+| DELETE | `/cart/guest/items/:variantId` | Public, HttpOnly guest cookie | Remove a guest cart line |
+| DELETE | `/cart/guest` | Public, HttpOnly guest cookie | Empty a guest cart |
+| GET | `/cart` | Bearer access token | Get or create the authenticated customer's cart |
 | POST | `/cart/items` | Bearer access token | Add a published product variant; quantity must be 1–99 |
 | PATCH | `/cart/items/:variantId` | Bearer access token | Set a cart line quantity to 1–99 |
 | DELETE | `/cart/items/:variantId` | Bearer access token | Remove a cart line |
 | DELETE | `/cart` | Bearer access token | Empty the current cart |
+| GET | `/addresses` | Bearer access token | List the signed-in customer's saved addresses |
+| POST | `/addresses` | Bearer access token | Create a customer address; the first address is the default |
+| PATCH | `/addresses/:id` | Bearer access token | Update an address or make it the default; order-linked addresses are immutable |
+| DELETE | `/addresses/:id` | Bearer access token | Delete an unused address and promote another address if needed |
 | POST | `/auth/register` | Public, throttled | Create customer account, hash password, create refresh session |
 | POST | `/auth/login` | Public, throttled | Verify Argon2id password and issue access/refresh tokens |
 | POST | `/auth/refresh` | Refresh cookie, throttled | Rotate opaque refresh session and issue short-lived access token |
 | POST | `/auth/logout` | Refresh cookie, throttled | Revoke current refresh session |
 | GET | `/auth/me` | Bearer access token | Return current active user profile and roles |
 
-Guest carts are persisted for 30 days using a cryptographically random HttpOnly, SameSite=Strict cookie; only a SHA-256 token hash is stored. Guest cart items merge into the customer's cart transactionally on successful login or registration, with each line capped at 99 units and inactive/unpublished variants skipped. Authenticated carts are persisted per customer. Both cart types store variant references and quantities; current prices and available inventory are calculated when the cart is read. Cart quantities are not inventory reservations, and stock must be revalidated and reserved during checkout. Checkout, order creation, payment webhook routes, refunds and admin CRUD routes are not yet implemented. The storefront currently provides login/registration/profile/logout, cart management and product-detail add-to-cart UI. The inventory service exposes internal transactional reserve, release and commit operations for future checkout orchestration. Payment and shipping are provider contracts only.
+Guest carts are persisted for 30 days using a cryptographically random HttpOnly, SameSite=Strict cookie; only a SHA-256 token hash is stored. Guest cart items merge into the customer's cart transactionally on successful login or registration, with each line capped at 99 units and inactive/unpublished variants skipped. Authenticated carts are persisted per customer. Both cart types store variant references and quantities; current prices and available inventory are calculated when the cart is read. Cart quantities are not inventory reservations, and stock must be revalidated and reserved during checkout. Checkout, order creation, payment webhook routes, refunds and admin CRUD routes are not yet implemented. The storefront currently provides login/registration/profile/logout, customer address management, cart management and product-detail add-to-cart UI. The inventory service exposes internal transactional reserve, release and commit operations for future checkout orchestration. Payment and shipping are provider contracts only.
