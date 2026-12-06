@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { ArrowRight } from 'lucide-react';
+import { AddToCartButton } from '@/components/add-to-cart-button';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
 
@@ -176,17 +176,15 @@ export default async function ProductPage({
               </div>
             )}
 
-            <button
-              type="button"
-              disabled
-              className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-3 bg-[#0b1b2b] px-6 py-4 text-xs font-medium text-white opacity-55"
-              title="سبد خرید و فرایند ثبت سفارش هنوز پیاده‌سازی نشده است"
-            >
-              افزودن به سبد خرید (به‌زودی)
-              <ArrowRight size={15} className="rotate-180" />
-            </button>
+            {variant && available !== 0 ? (
+              <AddToCartButton variantId={variant.id} className="mt-7" />
+            ) : (
+              <p className="mt-7 border border-[#e2e8f0] bg-[#f5f7fa] p-4 text-center text-xs text-[#5b6878]">
+                {variant ? 'این محصول در حال حاضر ناموجود است.' : 'تنوع فعالی برای خرید ثبت نشده است.'}
+              </p>
+            )}
             <p className="mt-3 text-center text-[11px] leading-6 text-[#8a97a8]">
-              امکان ثبت سفارش آنلاین پس از تکمیل فرایند سبد خرید و پرداخت فعال خواهد شد.
+              افزودن محصول به سبد، موجودی را رزرو نمی‌کند؛ موجودی نهایی هنگام تسویه بررسی خواهد شد.
             </p>
           </div>
         </div>
