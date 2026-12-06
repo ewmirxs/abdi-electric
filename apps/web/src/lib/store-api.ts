@@ -326,3 +326,34 @@ export const ordersApi = {
   list: (signal?: AbortSignal) => apiRequest<CustomerOrder[]>('/orders', { signal }),
   get: (number: string) => apiRequest<CustomerOrder>('/orders/' + encodeURIComponent(number)),
 };
+
+export type AdminCategory = { id: string; name: string; slug: string };
+export type AdminProduct = {
+  id: string; name: string; slug: string; description: string; status: string;
+  brand: { id: string; name: string } | null;
+  categories: { category: AdminCategory }[];
+  images: { id: string; url: string; alt: string; position: number }[];
+  variants: {
+    id: string; sku: string; title: string; price: number; currency: string; isActive: boolean;
+    inventory: { quantity: number; reserved: number; lowStockThreshold: number } | null;
+  }[];
+};
+export type AdminProductInput = {
+  name: string; slug: string; description: string; categoryIds?: string[];
+  images?: { url: string; alt: string; position?: number }[];
+  variants: { sku: string; title: string; attributes: Record<string, unknown>; price: number; currency: string; quantity: number; lowStockThreshold?: number }[];
+};
+export const adminApi = {
+  categories: () => apiRequest<AdminCategory[]>('/admin/products/categories'),
+  list: () => apiRequest<AdminProduct[]>('/admin/products'),
+  create: (input: AdminProductInput) => apiRequest<AdminProduct>('/admin/products', { method: 'POST', body: input }),
+  update: (id: string, input: Partial<Pick<AdminProductInput, 'name' | 'slug' | 'description' | 'categoryIds'>>) =>
+    apiRequest<AdminProduct>('/admin/products/' + encodeURIComponent(id), { method: 'PATCH', body: input }),
+  publish: (id: string) => apiRequest<AdminProduct>('/admin/products/' + encodeURIComponent(id) + '/publish', { method: 'POST' }),
+  draft: (id: string) => apiRequest<AdminProduct>('/admin/products/' + encodeURIComponent(id) + '/draft', { method: 'POST' }),
+  setInventory: (productId: string, variantId: string, quantity: number, note?: string) =>
+    apiRequest<{ variantId: string; quantity: number; reserved: number; available: number }>(
+      '/admin/products/' + encodeURIComponent(productId) + '/variants/' + encodeURIComponent(variantId) + '/inventory',
+      { method: 'PATCH', body: { quantity, note } },
+    ),
+};
