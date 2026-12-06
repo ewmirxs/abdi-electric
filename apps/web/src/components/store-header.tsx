@@ -28,7 +28,10 @@ export function StoreHeader() {
           <Link aria-label="جست‌وجوی محصولات" href="/products" className="text-[#454a43]">
             <Search size={18} strokeWidth={1.5} />
           </Link>
-          <Link aria-label="علاقه‌مندی‌ها" href="/wishlist" className="text-[#454a43]">\n            <Heart size={18} strokeWidth={1.5} />\n          </Link>\n          <Link aria-label="حساب کاربری" href="/account" className="text-[#454a43]">
+          <Link aria-label="علاقه‌مندی‌ها" href="/wishlist" className="text-[#454a43]">
+            <Heart size={18} strokeWidth={1.5} />
+          </Link>
+          <Link aria-label="حساب کاربری" href="/account" className="text-[#454a43]">
             <UserRound size={18} strokeWidth={1.5} />
           </Link>
           <Link aria-label="سبد خرید" href="/cart" className="text-[#454a43]">
