@@ -16,9 +16,28 @@ concurrency:
 
 jobs:
   verify:
-    name: Install, test and build
+    name: Install, migrate, test and build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://commerce:commerce_ci_password@localhost:5432/commerce?schema=public
+      JWT_ACCESS_SECRET: ci-only-secret-key-at-least-32-characters-long
+      CORS_ORIGINS: http://localhost:3000
+      NODE_ENV: test
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: commerce
+          POSTGRES_PASSWORD: commerce_ci_password
+          POSTGRES_DB: commerce
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U commerce -d commerce"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,6 +49,12 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Apply database migrations
+        run: npm run db:deploy
+
+      - name: Seed base catalog taxonomy
+        run: npm run db:seed
 
       - name: Run repository tests
         run: npm test
