@@ -272,7 +272,7 @@ export default async function Home() {
             {categories.map(({ name, englishName, slug, note, icon: Icon }) => (
               <Link
                 key={name}
-                href="/products"
+                href={`/products?category=${slug}`}
                 className="group flex flex-col justify-between border border-[#e2e8f0] bg-white p-6 transition-all hover:-translate-y-1 hover:border-[#1d6fe0]/40 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe0]"
               >
                 <div className="flex items-start justify-between">
