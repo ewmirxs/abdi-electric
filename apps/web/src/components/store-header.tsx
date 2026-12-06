@@ -1,3 +1,44 @@
 import Link from 'next/link';
 import { ArrowUpRight, Search, ShoppingBag, UserRound } from 'lucide-react';
-export function StoreHeader(){return <><div className="bg-[#293328] text-white text-center py-[10px] text-[9px] tracking-[.18em] uppercase">Complimentary shipping on orders over $150 <span className="opacity-50">·</span> Thoughtfully delivered</div><header className="shell flex h-[82px] items-center justify-between border-b border-[#e7e8e2]"><div className="desktop-nav flex items-center gap-8"><Link className="nav-link" href="/#new">New arrivals</Link><Link className="nav-link" href="/#collection">Collections</Link><Link className="nav-link" href="/#story">Our story</Link></div><Link href="/" className="serif text-[31px] tracking-[.12em] font-normal absolute left-1/2 -translate-x-1/2">ATELIER<span className="text-[#71816a]">.</span></Link><div className="flex items-center gap-5"><Link aria-label="Search" href="/products" className="text-[#454a43]"><Search size={17} strokeWidth={1.4}/></Link><Link aria-label="Account" href="/account" className="text-[#454a43]"><UserRound size={17} strokeWidth={1.4}/></Link><Link aria-label="Shopping bag" href="/cart" className="flex items-center gap-2 text-[#454a43]"><ShoppingBag size={17} strokeWidth={1.4}/></Link><Link href="/admin" className="desktop-nav nav-link flex items-center gap-1">Studio <ArrowUpRight size={12}/></Link></div></header></>}
+
+export function StoreHeader() {
+  return (
+    <>
+      <div className="bg-[#0b1b2b] px-4 py-[10px] text-center text-[10px] tracking-wide text-white/85">
+        تجهیزات برق، روشنایی و خانه هوشمند
+      </div>
+      <header
+        dir="rtl"
+        className="shell flex h-[82px] items-center justify-between border-b border-[#e2e8f0]"
+      >
+        <nav aria-label="ناوبری اصلی" className="desktop-nav flex items-center gap-8">
+          <Link className="nav-link" href="/#categories">دسته‌بندی‌ها</Link>
+          <Link className="nav-link" href="/#featured">محصولات منتخب</Link>
+          <Link className="nav-link" href="/#smart-home">خانه هوشمند</Link>
+        </nav>
+        <Link
+          href="/"
+          aria-label="ABDI ELECTRIC - صفحه اصلی"
+          className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-xl font-bold tracking-[.12em] text-[#0b1b2b] md:text-2xl"
+          dir="ltr"
+        >
+          ABDI <span className="text-[#1d6fe0]">ELECTRIC</span>
+        </Link>
+        <div className="flex items-center gap-4">
+          <Link aria-label="جست‌وجوی محصولات" href="/products" className="text-[#454a43]">
+            <Search size={18} strokeWidth={1.5} />
+          </Link>
+          <Link aria-label="حساب کاربری" href="/account" className="text-[#454a43]">
+            <UserRound size={18} strokeWidth={1.5} />
+          </Link>
+          <Link aria-label="سبد خرید" href="/cart" className="text-[#454a43]">
+            <ShoppingBag size={18} strokeWidth={1.5} />
+          </Link>
+          <Link href="/admin" className="desktop-nav nav-link flex items-center gap-1">
+            مدیریت <ArrowUpRight size={12} />
+          </Link>
+        </div>
+      </header>
+    </>
+  );
+}
