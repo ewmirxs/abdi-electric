@@ -19,6 +19,7 @@ Base path: `/api/v1` · OpenAPI UI: `/docs`
 | PATCH | `/cart/items/:variantId` | Bearer access token | Set a cart line quantity to 1–99 |
 | DELETE | `/cart/items/:variantId` | Bearer access token | Remove a cart line |
 | DELETE | `/cart` | Bearer access token | Empty the current cart |
+| GET | `/admin/products/brands` | Bearer access token + ADMIN role | List brands for product creation |
 | GET | `/admin/products/categories` | Bearer access token + ADMIN role | List categories for product creation |
 | GET | `/admin/products` | Bearer access token + ADMIN role | List products, variants and internal inventory data |
 | POST | `/admin/products` | Bearer access token + ADMIN role | Create a product as DRAFT with images, variants and opening stock |
