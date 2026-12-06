@@ -6,7 +6,7 @@
 - [x] Create normalized commerce schema and seed baseline
 - [x] Implement customer registration, Argon2id password hashing, login, refresh-token rotation, logout and profile endpoint
 - [x] Implement global API throttling and origin checks for cookie-auth endpoints
-- [ ] Complete administrative RBAC policy coverage and account recovery / email verification
+- [x] Implement authenticated customer address CRUD, default-address selection and order-history protection\n- [ ] Complete administrative RBAC policy coverage and account recovery / email verification
 - [x] Implement public catalog listing and product detail API
 - [x] Implement atomic inventory reserve / release / commit service
 - [x] Implement authenticated and guest cart APIs, storefront UI and guest-to-account merge\n- [ ] Complete checkout and order workflows

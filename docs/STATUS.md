@@ -8,7 +8,7 @@ Last updated: 2026-12-07
 - Persian is the default document language and the storefront uses RTL direction; account and cart pages are connected to the authentication and cart APIs.
 - Homepage category cards now link to filtered catalog views backed by the API category-slug filter.
 - Authenticated and guest cart APIs with persistent carts, add/update/remove/clear operations, quantity validation and calculated currency subtotals. Guest carts use a 30-day HttpOnly cookie with only a SHA-256 token hash stored server-side; guest lines merge transactionally into the customer cart after login or registration. Cart lines do not reserve inventory.
-- Storefront account UI with login, registration, profile and logout; access tokens remain in memory and refresh uses the HttpOnly cookie.
+- Storefront account UI with login, registration, profile, logout and customer address book; addresses can be created, listed, deleted and marked as default. Addresses attached to existing orders are immutable to preserve order history.
 - Storefront cart UI supports guests and signed-in customers, quantity changes, remove/clear actions, per-currency subtotals, advisory stock warnings and product-detail add-to-cart.
 - NestJS REST API bootstrap, version prefix, Swagger, DTO validation, Helmet, normalized CORS origins and global throttling.
 - Health endpoints distinguish process liveness from PostgreSQL readiness.
@@ -41,7 +41,7 @@ Last updated: 2026-12-07
 - Implement and test real payment provider, signed webhook verification, reconciliation, refunds and failure handling.
 - Implement shipping quotes, shipment creation and tracking integrations.
 - Complete admin dashboard and protected CRUD/reporting APIs with permission enforcement and audit trails.
-- Finish password reset, email verification, customer address management, wishlist and reviews APIs/UI.
+- Finish password reset, email verification, wishlist and reviews APIs/UI.
 - Add complete English locale routes and translation coverage; review RTL behavior, currency/tax/shipping locale policies.
 - Add integration tests, auth abuse tests, inventory concurrency tests and Playwright E2E coverage.
 - Run full dependency/security audits, accessibility checks, load tests and Core Web Vitals against staging.

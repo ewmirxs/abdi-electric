@@ -15,5 +15,7 @@ import { InventoryService } from './inventory/inventory.service';
 import { CartController } from './cart/cart.controller';
 import { CartService } from './cart/cart.service';
 import { GuestCartController } from './cart/guest-cart.controller';
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'] }), ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }])], controllers: [ProductsController, AuthController, HealthController, CartController, GuestCartController], providers: [PrismaService, ProductsService, AuthService, AccessTokenGuard, RolesGuard, InventoryService, CartService, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
+import { AddressController } from './addresses/address.controller';
+import { AddressService } from './addresses/address.service';
+@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'] }), ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }])], controllers: [ProductsController, AuthController, HealthController, CartController, GuestCartController, AddressController], providers: [PrismaService, ProductsService, AuthService, AccessTokenGuard, RolesGuard, InventoryService, CartService, AddressService, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
 export class AppModule {}

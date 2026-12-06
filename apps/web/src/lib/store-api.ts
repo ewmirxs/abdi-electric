@@ -15,6 +15,34 @@ export type AuthResponse = AuthTokens & { user: AuthUser };
 export type LoginInput = { email: string; password: string };
 export type RegisterInput = LoginInput & { firstName: string; lastName: string };
 
+
+export type CustomerAddress = {
+  id: string;
+  label: string | null;
+  recipient: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  region: string | null;
+  postalCode: string;
+  countryCode: string;
+  phone: string | null;
+  isDefault: boolean;
+};
+export type AddressInput = {
+  label?: string;
+  recipient: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  region?: string;
+  postalCode: string;
+  countryCode: string;
+  phone?: string;
+  isDefault?: boolean;
+};
+export type AddressUpdate = Partial<AddressInput>;
+
 export type CartVariant = {
   id: string;
   sku: string;
@@ -241,4 +269,14 @@ export const guestCartApi = {
   removeItem: (variantId: string) =>
     apiRequest<Cart>(`/cart/guest/items/${encodeURIComponent(variantId)}`, { method: 'DELETE', auth: false }),
   clear: () => apiRequest<Cart>('/cart/guest', { method: 'DELETE', auth: false }),
+};
+
+export const addressApi = {
+  list: (signal?: AbortSignal) => apiRequest<CustomerAddress[]>('/addresses', { signal }),
+  create: (input: AddressInput) =>
+    apiRequest<CustomerAddress>('/addresses', { method: 'POST', body: input }),
+  update: (id: string, input: AddressUpdate) =>
+    apiRequest<CustomerAddress>(`/addresses/${encodeURIComponent(id)}`, { method: 'PATCH', body: input }),
+  remove: (id: string) =>
+    apiRequest<{ success: boolean }>(`/addresses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
