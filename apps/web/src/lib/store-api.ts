@@ -302,3 +302,27 @@ export const wishlistApi = {
   remove: (productId: string) =>
     apiRequest<{ success: boolean }>(`/wishlist/${encodeURIComponent(productId)}`, { method: 'DELETE' }),
 };
+
+export type CustomerOrder = {
+  id: string;
+  number: string;
+  status: string;
+  currency: string;
+  subtotal: number;
+  discountTotal: number;
+  shippingTotal: number;
+  taxTotal: number;
+  grandTotal: number;
+  createdAt: string;
+  items: { id: string; sku: string; title: string; quantity: number; unitPrice: number; total: number }[];
+  payments: { id: string; provider: string; status: string; amount: number; currency: string; createdAt: string }[];
+  shipments: { id: string; provider: string; trackingNumber: string | null; trackingUrl: string | null; status: string; shippedAt: string | null; deliveredAt: string | null }[];
+  shippingAddress: {
+    recipient: string; line1: string; line2: string | null; city: string; region: string | null;
+    postalCode: string; countryCode: string; phone: string | null;
+  } | null;
+};
+export const ordersApi = {
+  list: (signal?: AbortSignal) => apiRequest<CustomerOrder[]>('/orders', { signal }),
+  get: (number: string) => apiRequest<CustomerOrder>('/orders/' + encodeURIComponent(number)),
+};
