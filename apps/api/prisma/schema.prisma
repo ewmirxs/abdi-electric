@@ -176,6 +176,7 @@ model ProductVariant {
   inventory Inventory?
   orderItems OrderItem[]
   cartItems CartItem[]
+  guestCartItems GuestCartItem[]
   @@index([productId,isActive])
   @@index([price])
 }
