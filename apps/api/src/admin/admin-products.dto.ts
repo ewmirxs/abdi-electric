@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMinSize, IsArray, IsBoolean, IsInt, IsObject, IsOptional, IsString,
+  ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsInt, IsObject, IsOptional, IsString,
   IsUrl, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 
@@ -54,7 +54,7 @@ export class CreateAdminProductDto {
   @IsOptional() @IsString()
   brandId?: string;
 
-  @IsOptional() @IsArray() @ArrayMinSize(1) @IsString({ each: true })
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayUnique() @IsString({ each: true })
   categoryIds?: string[];
 
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => AdminProductImageDto)
@@ -75,9 +75,9 @@ export class UpdateAdminProductDto {
   description?: string;
 
   @IsOptional() @IsString()
-  brandId?: string;
+  brandId?: string | null;
 
-  @IsOptional() @IsArray() @ArrayMinSize(1) @IsString({ each: true })
+  @IsOptional() @IsArray() @ArrayUnique() @IsString({ each: true })
   categoryIds?: string[];
 }
 
