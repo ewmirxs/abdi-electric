@@ -56,7 +56,7 @@ async function main() {
     throw new Error('Set both ADMIN_EMAIL and ADMIN_PASSWORD to bootstrap an administrator.');
   }
   if (adminEmail && adminPassword) {
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(adminEmail)) throw new Error('ADMIN_EMAIL must be a valid email address.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) throw new Error('ADMIN_EMAIL must be a valid email address.');
     if (adminPassword.length < 12) throw new Error('ADMIN_PASSWORD must contain at least 12 characters.');
     const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'ADMIN' } });
     let admin = await prisma.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
