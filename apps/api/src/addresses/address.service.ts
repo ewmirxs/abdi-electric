@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import type { CreateAddressDto, UpdateAddressDto } from './address.dto';
 
@@ -46,6 +46,9 @@ export class AddressService {
       const usedByOrder = await tx.order.count({ where: { shippingAddressId: id } });
       if (usedByOrder > 0) {
         throw new ConflictException('This address is attached to an order. Create a new address instead of editing it.');
+      }
+      if (input.isDefault === false && current.isDefault) {
+        throw new BadRequestException('Choose another default address before clearing this one.');
       }
       if (input.isDefault === true) {
         await tx.address.updateMany({ where: { userId, id: { not: id } }, data: { isDefault: false } });
