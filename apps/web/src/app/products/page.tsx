@@ -13,10 +13,23 @@ type Product = {
   brand?: { name: string } | null;
 };
 
-async function getProducts(): Promise<Product[]> {
+const categories = [
+  { name: 'همه محصولات', slug: '' },
+  { name: 'سیم و کابل', slug: 'wires-cables' },
+  { name: 'کلید و پریز', slug: 'switches-sockets' },
+  { name: 'روشنایی', slug: 'lighting' },
+  { name: 'خانه هوشمند', slug: 'smart-home-automation' },
+  { name: 'دوربین و امنیت', slug: 'cctv-security' },
+  { name: 'تجهیزات صنعتی', slug: 'industrial-equipment' },
+  { name: 'تجهیزات برق عمومی', slug: 'electrical-supplies' },
+];
+
+async function getProducts(category?: string): Promise<Product[]> {
   try {
+    const query = new URLSearchParams({ limit: '48' });
+    if (category) query.set('category', category);
     const response = await fetch(
-      `${process.env.API_INTERNAL_URL ?? 'http://localhost:4000/api/v1'}/products?limit=48`,
+      `${process.env.API_INTERNAL_URL ?? 'http://localhost:4000/api/v1'}/products?${query.toString()}`,
       { next: { revalidate: 30 } },
     );
     if (!response.ok) return [];
@@ -45,8 +58,15 @@ export const metadata = {
   description: 'مشاهده محصولات برق، روشنایی، امنیت و تجهیزات هوشمندسازی ABDI ELECTRIC.',
 };
 
-export default async function ProductsPage() {
-  const products = await getProducts();
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const params = await searchParams;
+  const selectedCategory = categories.find((item) => item.slug === params.category);
+  const activeCategory = selectedCategory?.slug ?? '';
+  const products = await getProducts(activeCategory);
 
   return (
     <>
@@ -56,7 +76,7 @@ export default async function ProductsPage() {
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-[#0b1b2b] md:text-5xl">
-              محصولات و تجهیزات
+              {selectedCategory?.name ?? 'محصولات و تجهیزات'}
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-8 text-[#5b6878]">
               محصولات برق، روشنایی، خانه هوشمند، سیستم‌های حفاظتی و تجهیزات صنعتی
@@ -72,7 +92,30 @@ export default async function ProductsPage() {
           </Link>
         </div>
 
-        <div className="mt-12 flex items-center justify-between border-b border-[#e2e8f0] pb-4 text-xs text-[#5b6878]">
+        <nav aria-label="فیلتر دسته‌بندی محصولات" className="mt-8 flex flex-wrap gap-2">
+          {categories.map((category) => {
+            const active = category.slug === activeCategory;
+            const href = category.slug
+              ? `/products?category=${category.slug}`
+              : '/products';
+            return (
+              <Link
+                key={category.slug || 'all'}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={`border px-4 py-2.5 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe0] ${
+                  active
+                    ? 'border-[#1d6fe0] bg-[#1d6fe0] text-white'
+                    : 'border-[#e2e8f0] bg-white text-[#5b6878] hover:border-[#1d6fe0] hover:text-[#1d6fe0]'
+                }`}
+              >
+                {category.name}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-8 flex items-center justify-between border-b border-[#e2e8f0] pb-4 text-xs text-[#5b6878]">
           <span>{new Intl.NumberFormat('fa-IR').format(products.length)} محصول</span>
           <span>کاتالوگ محصولات</span>
         </div>
@@ -122,8 +165,9 @@ export default async function ProductsPage() {
           </div>
         ) : (
           <div className="mt-10 border border-[#dbe3ec] bg-[#f5f7fa] p-8 text-sm leading-8 text-[#5b6878]">
-            در حال حاضر محصولی برای نمایش وجود ندارد. پس از انتشار محصولات در
-            کاتالوگ، محصولات این بخش نمایش داده می‌شوند.
+            {activeCategory
+              ? 'در این دسته‌بندی هنوز محصولی برای نمایش ثبت نشده است.'
+              : 'در حال حاضر محصولی برای نمایش وجود ندارد. پس از انتشار محصولات در کاتالوگ، محصولات این بخش نمایش داده می‌شوند.'}
           </div>
         )}
       </main>
