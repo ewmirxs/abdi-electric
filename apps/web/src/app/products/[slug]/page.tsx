@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { AddToCartButton } from '@/components/add-to-cart-button';
+import { WishlistButton } from '@/components/wishlist-button';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
 
@@ -183,6 +184,7 @@ export default async function ProductPage({
                 {variant ? 'این محصول در حال حاضر ناموجود است.' : 'تنوع فعالی برای خرید ثبت نشده است.'}
               </p>
             )}
+            <WishlistButton productId={product.id} className="mt-4" />
             <p className="mt-3 text-center text-[11px] leading-6 text-[#8a97a8]">
               افزودن محصول به سبد، موجودی را رزرو نمی‌کند؛ موجودی نهایی هنگام تسویه بررسی خواهد شد.
             </p>

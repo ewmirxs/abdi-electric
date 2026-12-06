@@ -280,3 +280,25 @@ export const addressApi = {
   remove: (id: string) =>
     apiRequest<{ success: boolean }>(`/addresses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
+
+export type WishlistEntry = {
+  id: string;
+  productId: string;
+  createdAt: string;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    brand: { name: string } | null;
+    images: { url: string; alt: string }[];
+    variants: { id: string; price: number; currency: string }[];
+  };
+};
+export const wishlistApi = {
+  list: (signal?: AbortSignal) => apiRequest<WishlistEntry[]>('/wishlist', { signal }),
+  add: (productId: string) =>
+    apiRequest<{ id: string; productId: string; createdAt: string }>(`/wishlist/${encodeURIComponent(productId)}`, { method: 'POST' }),
+  remove: (productId: string) =>
+    apiRequest<{ success: boolean }>(`/wishlist/${encodeURIComponent(productId)}`, { method: 'DELETE' }),
+};

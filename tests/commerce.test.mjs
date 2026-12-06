@@ -54,3 +54,16 @@ test('customer addresses receive a creation timestamp for stable ordering', asyn
   const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070004_address_created_at/migration.sql', import.meta.url), 'utf8');
   assert.match(migration, /ADD COLUMN "createdAt" TIMESTAMP\(3\) NOT NULL DEFAULT CURRENT_TIMESTAMP/);
 });
+
+test('wishlist is authenticated, user-scoped and limited to published products', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/wishlist/wishlist.service.ts', import.meta.url), 'utf8');
+  const controller = await readFile(new URL('../apps/api/src/wishlist/wishlist.controller.ts', import.meta.url), 'utf8');
+  const robots = await readFile(new URL('../apps/web/src/app/robots.ts', import.meta.url), 'utf8');
+  assert.match(controller, /@UseGuards\(AccessTokenGuard\)/);
+  assert.match(service, /where: \{ userId, product: \{ status: 'PUBLISHED' \} \}/);
+  assert.match(service, /where: \{ id: productId, status: 'PUBLISHED' \}/);
+  assert.match(service, /userId_productId/);
+  assert.match(service, /deleteMany\(\{ where: \{ userId, productId \} \}\)/);
+  assert.match(robots, /'\/wishlist'/);
+});
