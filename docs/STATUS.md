@@ -7,6 +7,7 @@ Last updated: 2026-12-07
 - Next.js storefront shell with catalog listing/detail rendering, product metadata, Open Graph, product JSON-LD, robots and dynamic sitemap.
 - Persian is the default document language and the storefront uses RTL direction; account, cart and admin placeholder pages are localized.
 - Homepage category cards now link to filtered catalog views backed by the API category-slug filter.
+- Authenticated customer cart API with persistent per-user carts, add/update/remove/clear operations, quantity validation and calculated currency subtotals. Cart lines do not reserve inventory.
 - NestJS REST API bootstrap, version prefix, Swagger, DTO validation, Helmet, normalized CORS origins and global throttling.
 - Health endpoints distinguish process liveness from PostgreSQL readiness.
 - Customer registration/login API using Argon2id; opaque refresh sessions stored as SHA-256 hashes; refresh rotation, logout, active-profile endpoint and bearer-token guard.
@@ -27,14 +28,14 @@ Last updated: 2026-12-07
 
 ## Not verified / blocked
 
-- The latest API, seed, health-check, category-filter and localization changes have not been run through a full TypeScript build or API integration test.
+- The latest cart schema, migration and API changes have not yet completed CI or a live PostgreSQL migration/integration test.
 - Full `npm install` previously timed out because the npm registry could not be reached. Offline installation also failed because dependencies were not cached.
 - Consequently, NestJS/Next.js production builds, Prisma Client generation, migration execution, API integration tests, browser E2E tests and Lighthouse checks have not been run.
 - Docker, PostgreSQL and Redis were not available in the earlier execution environment, so containers, database migrations, seed execution and runtime behavior could not be exercised there.
 
 ## Remaining before production
 
-- Complete authenticated cart, checkout, order creation, order history and order tracking.
+- Add the storefront cart UI, guest cart support and guest-to-account merge; implement checkout, order creation, order history and order tracking.
 - Implement and test real payment provider, signed webhook verification, reconciliation, refunds and failure handling.
 - Implement shipping quotes, shipment creation and tracking integrations.
 - Complete admin dashboard and protected CRUD/reporting APIs with permission enforcement and audit trails.
