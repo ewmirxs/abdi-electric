@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertCircle, CheckCircle2, LogOut, UserRound } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { getErrorMessage } from '@/lib/store-api';
+import { AddressBook } from '@/components/address-book';
 
 type Mode = 'login' | 'register';
 export function AccountPanel() {
@@ -87,6 +88,7 @@ export function AccountPanel() {
           {user.phone && <div><dt className="text-xs text-[#8a97a8]">تلفن</dt><dd className="mt-1 text-[#0b1b2b]">{user.phone}</dd></div>}
           {user.roles?.length ? <div><dt className="text-xs text-[#8a97a8]">نقش‌ها</dt><dd className="mt-1 text-[#0b1b2b]">{user.roles.join('، ')}</dd></div> : null}
         </dl>
+        <AddressBook />
         <div className="flex flex-wrap gap-3 border-t border-[#e2e8f0] pt-5">
           <Link href="/cart" className="solid-button">مشاهده سبد خرید</Link>
           <Link href="/products" className="outline-button">ادامه خرید</Link>
