@@ -81,3 +81,17 @@ test('order history is customer-scoped and excludes payment secrets', async () =
   assert.match(service, /where: \{ userId, number \}/);
   assert.doesNotMatch(service, /rawEvent|providerReference/);
 });
+
+test('admin catalog mutations require ADMIN role and preserve inventory reservations', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const controller = await readFile(new URL('../apps/api/src/admin/admin-products.controller.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-products.service.ts', import.meta.url), 'utf8');
+  const seed = await readFile(new URL('../apps/api/prisma/seed.ts', import.meta.url), 'utf8');
+  assert.match(controller, /@UseGuards\(AccessTokenGuard, RolesGuard\)/);
+  assert.match(controller, /@Roles\('ADMIN'\)/);
+  assert.match(service, /input.quantity >= "reserved"/);
+  assert.match(service, /inventoryMovement.create/);
+  assert.match(service, /auditLog.create/);
+  assert.match(seed, /ADMIN_EMAIL/);
+  assert.match(seed, /argon2\.argon2id/);
+});
