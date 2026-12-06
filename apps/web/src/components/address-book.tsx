@@ -34,7 +34,7 @@ export function AddressBook() {
     return () => controller.abort();
   }, [load]);
 
-  function field(name: keyof AddressInput, value: string) {
+  function field(name: Exclude<keyof AddressInput, 'isDefault'>, value: string) {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
