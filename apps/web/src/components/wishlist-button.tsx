@@ -10,13 +10,16 @@ export function WishlistButton({ productId, className = '' }: { productId: strin
   const { status } = useAuth();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (status !== 'authenticated') {
       setSaved(false);
+      setChecking(false);
       return;
     }
+    setChecking(true);
     const controller = new AbortController();
     void wishlistApi.list(controller.signal)
       .then((items) => {
@@ -24,6 +27,9 @@ export function WishlistButton({ productId, className = '' }: { productId: strin
       })
       .catch((reason) => {
         if (!controller.signal.aborted) setError(getErrorMessage(reason));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChecking(false);
       });
     return () => controller.abort();
   }, [status, productId]);
@@ -49,10 +55,10 @@ export function WishlistButton({ productId, className = '' }: { productId: strin
   }
 
   return <div className={className}>
-    <button type="button" onClick={() => void toggle()} disabled={busy}
+    <button type="button" onClick={() => void toggle()} disabled={busy || checking}
       aria-pressed={saved} className="inline-flex items-center gap-2 border border-[#dbe3ec] px-4 py-3 text-xs text-[#5b6878] transition-colors hover:border-[#1d6fe0] hover:text-[#1d6fe0] disabled:opacity-50">
       <Heart size={16} fill={saved ? 'currentColor' : 'none'} />
-      {busy ? 'در حال ذخیره…' : saved ? 'ذخیره‌شده در علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}
+      {checking ? 'در حال بررسی…' : busy ? 'در حال ذخیره…' : saved ? 'ذخیره‌شده در علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}
     </button>
     {error && <p role="alert" className="mt-2 text-[11px] text-[#a12a2a]">{error}</p>}
   </div>;
