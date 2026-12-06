@@ -28,6 +28,9 @@ export class AdminProductVariantDto {
   @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER)
   price!: number;
 
+  @IsInt() @Min(1) @Max(1_000_000)
+  weightGrams!: number;
+
   @IsOptional() @IsString() @Matches(/^[A-Z]{3}$/)
   currency?: string;
 
