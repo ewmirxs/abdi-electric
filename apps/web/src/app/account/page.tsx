@@ -1,3 +1,28 @@
-import Link from 'next/link';import {StoreHeader} from '@/components/store-header';import {StoreFooter} from '@/components/store-footer';
-export const metadata={title:'Your account'};
-export default function Account(){return <><StoreHeader/><main className="shell py-20 min-h-[50vh]"><div className="eyebrow">Your Atelier</div><h1 className="serif text-5xl mt-4">Account access.</h1><p className="text-sm text-[#777b73] mt-5 max-w-lg leading-7">Secure registration, login, refresh-token rotation and profile endpoints exist in the API, but the account interface is not connected yet. Password recovery and email verification are not implemented. No insecure demo login is provided.</p><Link href="/" className="outline-button mt-8">Return home</Link></main><StoreFooter/></>}
+import Link from 'next/link';
+import { StoreHeader } from '@/components/store-header';
+import { StoreFooter } from '@/components/store-footer';
+
+export const metadata = { title: 'حساب کاربری' };
+
+export default function AccountPage() {
+  return (
+    <>
+      <StoreHeader />
+      <main lang="fa" dir="rtl" className="shell min-h-[50vh] py-20">
+        <div className="eyebrow">حساب کاربری عبدی الکتریک</div>
+        <h1 className="mt-4 text-3xl font-semibold text-[#0b1b2b] md:text-4xl">
+          ورود و ثبت‌نام
+        </h1>
+        <p className="mt-5 max-w-lg text-sm leading-8 text-[#5b6878]">
+          زیرساخت ثبت‌نام، ورود، تمدید نشست و دریافت اطلاعات حساب در API وجود دارد؛
+          اما رابط کاربری هنوز به این سرویس‌ها متصل نشده است. بازیابی رمز عبور و
+          تأیید ایمیل نیز هنوز پیاده‌سازی نشده‌اند.
+        </p>
+        <Link href="/" className="outline-button mt-8">
+          بازگشت به صفحه اصلی
+        </Link>
+      </main>
+      <StoreFooter />
+    </>
+  );
+}
