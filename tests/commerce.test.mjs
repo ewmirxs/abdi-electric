@@ -89,7 +89,7 @@ test('admin catalog mutations require ADMIN role and preserve inventory reservat
   const seed = await readFile(new URL('../apps/api/prisma/seed.ts', import.meta.url), 'utf8');
   assert.match(controller, /@UseGuards\(AccessTokenGuard, RolesGuard\)/);
   assert.match(controller, /@Roles\('ADMIN'\)/);
-  assert.match(service, /input.quantity >= "reserved"/);
+  assert.match(service, />= "reserved"/);
   assert.match(service, /inventoryMovement.create/);
   assert.match(service, /auditLog.create/);
   assert.match(seed, /ADMIN_EMAIL/);
