@@ -28,7 +28,7 @@ Health endpoints:
 - `infra`: reverse-proxy configuration
 - `docs`: architecture, API, security, operations, deployment and delivery status
 
-The seed creates the base CUSTOMER and ADMIN roles, ABDI ELECTRIC brand, and seven electrical-product categories. It does not create sample products or fictional stock.
+The seed creates the base CUSTOMER and ADMIN roles, ABDI ELECTRIC brand, and seven electrical-product categories. It does not create sample products or fictional stock; the former starter demo product is moved to DRAFT without deleting records that historical orders may reference.
 
 ## Important launch constraints
 Payment and shipping provider interfaces are defined, but no live provider is configured. The default payment provider fails closed and does not create a payment. Customer registration/login and rotating refresh sessions are implemented at the API level; account UI, password recovery and email verification remain outstanding. Cart, checkout, order creation and administration APIs are not yet implemented. See [delivery status](docs/STATUS.md) for verified work and remaining requirements.
