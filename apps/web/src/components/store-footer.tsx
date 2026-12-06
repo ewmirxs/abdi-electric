@@ -26,7 +26,6 @@ export function StoreFooter() {
           <div className="flex flex-col gap-3 text-sm text-white/80">
             <Link href="/account">حساب کاربری</Link>
             <Link href="/cart">سبد خرید</Link>
-            <Link href="/admin">مدیریت فروشگاه</Link>
           </div>
         </div>
       </div>
