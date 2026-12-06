@@ -2,10 +2,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { ArrowRight } from 'lucide-react';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
 
-type P = {
+type Product = {
   id: string;
   name: string;
   slug: string;
@@ -22,7 +23,7 @@ type P = {
   brand?: { name: string } | null;
 };
 
-async function getProduct(slug: string): Promise<P | null> {
+async function getProduct(slug: string): Promise<Product | null> {
   try {
     const response = await fetch(
       `${process.env.API_INTERNAL_URL ?? 'http://localhost:4000/api/v1'}/products/${slug}`,
@@ -35,6 +36,18 @@ async function getProduct(slug: string): Promise<P | null> {
   }
 }
 
+function formatPrice(amount: number, currency: string) {
+  try {
+    return new Intl.NumberFormat('fa-IR', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount / 100);
+  } catch {
+    return `${new Intl.NumberFormat('fa-IR').format(amount / 100)} ${currency}`;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -42,7 +55,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
-  if (!product) return { title: 'Product not found' };
+  if (!product) return { title: 'محصول پیدا نشد' };
 
   return {
     title: product.name,
@@ -70,7 +83,7 @@ export default async function ProductPage({
   if (!product) notFound();
 
   const variant = product.variants[0];
-  const available = variant?.inventory?.available ?? 0;
+  const available = variant?.inventory?.available;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -86,9 +99,11 @@ export default async function ProductPage({
           price: (variant.price / 100).toFixed(2),
           priceCurrency: variant.currency,
           availability:
-            available > 0
-              ? 'https://schema.org/InStock'
-              : 'https://schema.org/OutOfStock',
+            available === undefined || available === null
+              ? 'https://schema.org/LimitedAvailability'
+              : available > 0
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
         }
       : undefined,
   };
@@ -102,16 +117,21 @@ export default async function ProductPage({
         }}
       />
       <StoreHeader />
-      <main className="shell py-10">
-        <div className="mb-8 text-[10px] uppercase tracking-widest text-[#888d83]">
-          <Link href="/products">Collection</Link> / {product.name}
+      <main lang="fa" dir="rtl" className="shell min-h-[55vh] py-10">
+        <div className="mb-8 text-xs text-[#8a97a8]">
+          <Link href="/products" className="hover:text-[#1d6fe0]">
+            فروشگاه
+          </Link>
+          <span className="mx-2">/</span>
+          <span>{product.name}</span>
         </div>
-        <div className="grid gap-12 md:grid-cols-2">
+
+        <div className="grid gap-10 md:grid-cols-2 md:gap-14">
           <div className="grid grid-cols-2 gap-3">
             {product.images.map((image, index) => (
               <div
                 key={image.url}
-                className={`relative aspect-[4/5] bg-[#eeeee9] ${index === 0 ? 'col-span-2' : ''}`}
+                className={`relative aspect-[4/5] overflow-hidden bg-[#eef1f5] ${index === 0 ? 'col-span-2' : ''}`}
               >
                 <Image
                   src={image.url}
@@ -123,45 +143,51 @@ export default async function ProductPage({
               </div>
             ))}
           </div>
-          <div className="md:sticky md:top-8 md:self-start md:pt-8">
-            <div className="eyebrow">{product.brand?.name ?? 'Product details'}</div>
-            <h1 className="serif mt-4 text-5xl font-normal">{product.name}</h1>
+
+          <div className="md:sticky md:top-8 md:self-start md:pt-5">
+            <div className="eyebrow">{product.brand?.name ?? 'ABDI ELECTRIC'}</div>
+            <h1 className="mt-4 text-3xl font-semibold leading-tight text-[#0b1b2b] md:text-4xl">
+              {product.name}
+            </h1>
+
             {variant && (
-              <div className="mt-5 text-lg">
-                {new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: variant.currency,
-                }).format(variant.price / 100)}
+              <div className="mt-6 text-xl font-semibold text-[#0b1b2b]">
+                {formatPrice(variant.price, variant.currency)}
               </div>
             )}
-            <p className="mt-8 text-sm leading-8 text-[#777b73]">
+
+            <p className="mt-7 text-sm leading-8 text-[#5b6878]">
               {product.description}
             </p>
-            <div className="section-rule mt-8 pt-6">
-              <div className="mb-3 text-[10px] uppercase tracking-widest">
-                Selected option
+
+            {variant && (
+              <div className="mt-8 border-y border-[#e2e8f0] py-5">
+                <div className="text-xs text-[#8a97a8]">مدل / گزینه</div>
+                <div className="mt-2 text-sm font-medium text-[#0b1b2b]">
+                  {variant.title || 'استاندارد'}
+                </div>
+                <div className="mt-4 text-xs text-[#5b6878]">
+                  {available === undefined || available === null
+                    ? 'اطلاعات موجودی برای این محصول ثبت نشده است.'
+                    : available > 0
+                      ? `${new Intl.NumberFormat('fa-IR').format(available)} عدد موجود`
+                      : 'در حال حاضر ناموجود'}
+                </div>
               </div>
-              <div className="border border-[#d9dbd2] p-4 text-xs">
-                {variant?.title ?? 'Standard'}
-              </div>
-              <div className="mt-4 text-[11px] text-[#777b73]">
-                {variant?.inventory
-                  ? available > 0
-                    ? `${available} available`
-                    : 'Out of stock'
-                  : 'Availability confirmed at checkout'}
-              </div>
-              <button
-                disabled
-                className="solid-button mt-7 w-full cursor-not-allowed opacity-50"
-                title="Cart and checkout API is not yet implemented"
-              >
-                Add to bag — checkout integration pending
-              </button>
-              <p className="mt-4 text-center text-[10px] text-[#92968e]">
-                Secure checkout will be enabled after the order and payment workflow is complete.
-              </p>
-            </div>
+            )}
+
+            <button
+              type="button"
+              disabled
+              className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-3 bg-[#0b1b2b] px-6 py-4 text-xs font-medium text-white opacity-55"
+              title="سبد خرید و فرایند ثبت سفارش هنوز پیاده‌سازی نشده است"
+            >
+              افزودن به سبد خرید (به‌زودی)
+              <ArrowRight size={15} className="rotate-180" />
+            </button>
+            <p className="mt-3 text-center text-[11px] leading-6 text-[#8a97a8]">
+              امکان ثبت سفارش آنلاین پس از تکمیل فرایند سبد خرید و پرداخت فعال خواهد شد.
+            </p>
           </div>
         </div>
       </main>
