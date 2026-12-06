@@ -13,7 +13,7 @@ Last updated: 2026-12-07
 - Refresh-cookie naming and JWT header validation are aligned with the ABDI ELECTRIC application.
 - Role/permission relational models and reusable role guard primitives.
 - PostgreSQL Prisma schema and initial SQL migration for 23 models.
-- Seed creates base CUSTOMER/ADMIN roles, ABDI ELECTRIC brand and seven electrical-product categories without fake demo inventory.
+- Seed creates base CUSTOMER/ADMIN roles, ABDI ELECTRIC brand and seven electrical-product categories without fake demo inventory; the old demo product is retired to DRAFT without deleting historical references.
 - Atomic inventory reserve/release/commit operations with transactionally recorded inventory movements.
 - Public catalog responses expose only calculated available stock, not raw inventory quantity, reserved quantity or low-stock thresholds.
 - Integer-minor-unit money helpers and validation tests.
