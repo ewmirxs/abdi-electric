@@ -335,14 +335,14 @@ export type AdminProduct = {
   categories: { category: AdminCategory }[];
   images: { id: string; url: string; alt: string; position: number }[];
   variants: {
-    id: string; sku: string; title: string; price: number; currency: string; isActive: boolean;
+    id: string; sku: string; title: string; price: number; currency: string; weightGrams: number; isActive: boolean;
     inventory: { quantity: number; reserved: number; lowStockThreshold: number } | null;
   }[];
 };
 export type AdminProductInput = {
   name: string; slug: string; description: string; brandId?: string; categoryIds?: string[];
   images?: { url: string; alt: string; position?: number }[];
-  variants: { sku: string; title: string; attributes: Record<string, unknown>; price: number; currency: string; quantity: number; lowStockThreshold?: number }[];
+  variants: { sku: string; title: string; attributes: Record<string, unknown>; price: number; currency: string; weightGrams: number; quantity: number; lowStockThreshold?: number }[];
 };
 export const adminApi = {
   categories: () => apiRequest<AdminCategory[]>('/admin/products/categories'),
