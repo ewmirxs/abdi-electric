@@ -141,7 +141,11 @@ type RequestOptions = {
   signal?: AbortSignal;
 };
 function apiUrl(path: string) {
-  return `${API_BASE_URL.replace(/\\/+$/, '')}/${path.replace(/^\\/+/, '')}`;
+  let base = API_BASE_URL;
+  let normalizedPath = path;
+  while (base.endsWith('/')) base = base.slice(0, -1);
+  while (normalizedPath.startsWith('/')) normalizedPath = normalizedPath.slice(1);
+  return `${base}/${normalizedPath}`;
 }
 async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const {
