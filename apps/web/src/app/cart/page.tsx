@@ -1,3 +1,28 @@
-import Link from 'next/link';import {StoreHeader} from '@/components/store-header';import {StoreFooter} from '@/components/store-footer';
-export const metadata={title:'Your bag'};
-export default function Cart(){return <><StoreHeader/><main className="shell py-20 min-h-[50vh]"><div className="eyebrow">Your selection</div><h1 className="serif text-5xl mt-4">Your bag.</h1><p className="text-sm text-[#777b73] mt-5 max-w-lg leading-7">The shopping bag and checkout are not enabled yet. They will be connected to server-side cart, inventory reservation and verified payment workflows before orders can be placed.</p><Link href="/products" className="solid-button mt-8">Explore the collection</Link></main><StoreFooter/></>}
+import Link from 'next/link';
+import { StoreHeader } from '@/components/store-header';
+import { StoreFooter } from '@/components/store-footer';
+
+export const metadata = { title: 'سبد خرید' };
+
+export default function CartPage() {
+  return (
+    <>
+      <StoreHeader />
+      <main lang="fa" dir="rtl" className="shell min-h-[50vh] py-20">
+        <div className="eyebrow">سبد خرید</div>
+        <h1 className="mt-4 text-3xl font-semibold text-[#0b1b2b] md:text-4xl">
+          سبد خرید شما
+        </h1>
+        <p className="mt-5 max-w-lg text-sm leading-8 text-[#5b6878]">
+          سبد خرید و فرایند ثبت سفارش هنوز فعال نیستند. این بخش پس از تکمیل
+          مدیریت سبد خرید سمت سرور، رزرو موجودی و اتصال درگاه پرداخت معتبر
+          راه‌اندازی خواهد شد.
+        </p>
+        <Link href="/products" className="solid-button mt-8">
+          مشاهده محصولات
+        </Link>
+      </main>
+      <StoreFooter />
+    </>
+  );
+}
