@@ -17,6 +17,10 @@ const adminProductInclude = {
 export class AdminProductsService {
   constructor(private readonly prisma: DatabaseService) {}
 
+  brands() {
+    return this.prisma.brand.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } });
+  }
+
   categories() {
     return this.prisma.category.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, slug: true } });
   }
