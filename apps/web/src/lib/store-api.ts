@@ -328,6 +328,7 @@ export const ordersApi = {
 };
 
 export type AdminCategory = { id: string; name: string; slug: string };
+export type AdminBrand = { id: string; name: string };
 export type AdminProduct = {
   id: string; name: string; slug: string; description: string; status: string;
   brand: { id: string; name: string } | null;
@@ -339,12 +340,13 @@ export type AdminProduct = {
   }[];
 };
 export type AdminProductInput = {
-  name: string; slug: string; description: string; categoryIds?: string[];
+  name: string; slug: string; description: string; brandId?: string; categoryIds?: string[];
   images?: { url: string; alt: string; position?: number }[];
   variants: { sku: string; title: string; attributes: Record<string, unknown>; price: number; currency: string; quantity: number; lowStockThreshold?: number }[];
 };
 export const adminApi = {
   categories: () => apiRequest<AdminCategory[]>('/admin/products/categories'),
+  brands: () => apiRequest<AdminBrand[]>('/admin/products/brands'),
   list: () => apiRequest<AdminProduct[]>('/admin/products'),
   create: (input: AdminProductInput) => apiRequest<AdminProduct>('/admin/products', { method: 'POST', body: input }),
   update: (id: string, input: Partial<Pick<AdminProductInput, 'name' | 'slug' | 'description' | 'categoryIds'>>) =>
