@@ -3,18 +3,19 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'ABDI ELECTRIC — Electrical, Lighting & Smart Home',
-    template: '%s | ABDI ELECTRIC',
+    default: 'عبدی الکتریک | تجهیزات برق، روشنایی و خانه هوشمند',
+    template: '%s | عبدی الکتریک',
   },
   description:
-    'Shop electrical supplies, smart-home equipment, lighting, CCTV and industrial electrical products from ABDI ELECTRIC.',
+    'فروشگاه تخصصی تجهیزات برق، روشنایی، خانه هوشمند، دوربین مداربسته و تجهیزات صنعتی عبدی الکتریک.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   openGraph: {
     type: 'website',
     siteName: 'ABDI ELECTRIC',
-    title: 'ABDI ELECTRIC — Electrical, Lighting & Smart Home',
+    title: 'عبدی الکتریک | تجهیزات برق و خانه هوشمند',
     description:
-      'Electrical supplies, smart-home equipment, lighting, CCTV and industrial products.',
+      'تجهیزات برق، روشنایی، خانه هوشمند، امنیت و محصولات صنعتی.',
+    locale: 'fa_IR',
   },
   robots: { index: true, follow: true },
 };
@@ -23,7 +24,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="fa" dir="rtl">
       <body>{children}</body>
     </html>
   );
