@@ -4,7 +4,9 @@ Base path: `/api/v1` · OpenAPI UI: `/docs`
 
 | Method | Path | Access | Behavior |
 |---|---|---|---|
-| GET | `/health` | Public | API liveness response |
+| GET | `/health` | Public | Basic API health response |
+| GET | `/health/live` | Public | Process liveness |
+| GET | `/health/ready` | Public | PostgreSQL readiness; returns HTTP 503 if the database is unavailable |
 | GET | `/products` | Public | Published catalog list with query, category, page and limit parameters |
 | GET | `/products/:slug` | Public | Published product detail, variants, available inventory and approved reviews |
 | GET | `/cart` | Bearer access token | Get or create the authenticated customer's cart |
