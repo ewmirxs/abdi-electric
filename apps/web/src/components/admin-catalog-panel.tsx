@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Boxes, CheckCircle2, PackagePlus, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { adminApi, getErrorMessage, type AdminCategory, type AdminProduct } from '@/lib/store-api';
+import { adminApi, getErrorMessage, type AdminBrand, type AdminCategory, type AdminProduct } from '@/lib/store-api';
 
 const fieldClass = 'mt-1 w-full border border-[#dbe3ec] bg-white px-3 py-2.5 text-sm text-[#0b1b2b]';
 const emptyForm = {
-  name: '', slug: '', description: '', categoryId: '', sku: '',
+  name: '', slug: '', description: '', brandId: '', categoryId: '', sku: '',
   variantTitle: 'استاندارد', price: '', currency: 'IRT', quantity: '',
   imageUrl: '', imageAlt: '',
 };
@@ -17,6 +17,7 @@ export function AdminCatalogPanel() {
   const { status, user } = useAuth();
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [brands, setBrands] = useState<AdminBrand[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -26,9 +27,10 @@ export function AdminCatalogPanel() {
 
   const load = useCallback(async () => {
     try {
-      const [items, categoryItems] = await Promise.all([adminApi.list(), adminApi.categories()]);
+      const [items, categoryItems, brandItems] = await Promise.all([adminApi.list(), adminApi.categories(), adminApi.brands()]);
       setProducts(items);
       setCategories(categoryItems);
+      setBrands(brandItems);
       setStockDrafts((current) => {
         const next = { ...current };
         for (const product of items) for (const variant of product.variants) {
@@ -57,6 +59,7 @@ export function AdminCatalogPanel() {
         name: form.name.trim(),
         slug: form.slug.trim(),
         description: form.description.trim(),
+        ...(form.brandId ? { brandId: form.brandId } : {}),
         categoryIds: form.categoryId ? [form.categoryId] : [],
         images: form.imageUrl.trim() ? [{ url: form.imageUrl.trim(), alt: form.imageAlt.trim() || form.name.trim() }] : [],
         variants: [{
@@ -132,6 +135,7 @@ export function AdminCatalogPanel() {
         <label className="text-xs text-[#5b6878]">نام محصول<input required minLength={2} maxLength={180} value={form.name} onChange={e => updateField('name', e.target.value)} className={fieldClass} /></label>
         <label className="text-xs text-[#5b6878]">شناسهٔ URL (slug)<input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.slug} onChange={e => updateField('slug', e.target.value)} dir="ltr" className={fieldClass} /></label>
         <label className="text-xs text-[#5b6878] md:col-span-2">توضیحات<textarea required minLength={5} maxLength={10000} rows={3} value={form.description} onChange={e => updateField('description', e.target.value)} className={fieldClass} /></label>
+        <label className="text-xs text-[#5b6878]">برند<select value={form.brandId} onChange={e => updateField('brandId', e.target.value)} className={fieldClass}><option value="">بدون برند</option>{brands.map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
         <label className="text-xs text-[#5b6878]">دسته‌بندی<select required value={form.categoryId} onChange={e => updateField('categoryId', e.target.value)} className={fieldClass}><option value="">انتخاب دسته‌بندی</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label className="text-xs text-[#5b6878]">SKU / کد کالا<input required minLength={2} maxLength={100} value={form.sku} onChange={e => updateField('sku', e.target.value)} dir="ltr" className={fieldClass} /></label>
         <label className="text-xs text-[#5b6878]">عنوان گونه<input value={form.variantTitle} onChange={e => updateField('variantTitle', e.target.value)} maxLength={120} className={fieldClass} /></label>
