@@ -151,10 +151,15 @@ const smartHomeFeatures = [
 ];
 
 function money(amount: number, currency: string) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-  }).format(amount / 100);
+  try {
+    return new Intl.NumberFormat('fa-IR', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount / 100);
+  } catch {
+    return `${new Intl.NumberFormat('fa-IR').format(amount / 100)} ${currency}`;
+  }
 }
 
 export default async function Home() {
