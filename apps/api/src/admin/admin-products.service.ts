@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, PrismaService } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService as DatabaseService } from '../prisma.service';
 import type { CreateAdminProductDto, UpdateAdminProductDto, UpdateInventoryDto } from './admin-products.dto';
 
@@ -96,7 +96,7 @@ export class AdminProductsService {
       const current = await tx.product.findUnique({ where: { id: productId }, select: { id: true } });
       if (!current) throw new NotFoundException('Product not found');
       await this.validateRelations(tx, input.brandId, input.categoryIds ?? []);
-      const product = await tx.product.update({
+      await tx.product.update({
         where: { id: productId },
         data: {
           ...(input.name !== undefined ? { name: input.name.trim() } : {}),
@@ -104,13 +104,12 @@ export class AdminProductsService {
           ...(input.description !== undefined ? { description: input.description.trim() } : {}),
           ...(input.brandId !== undefined ? { brandId: input.brandId } : {}),
         },
-        include: adminProductInclude,
       });
       if (input.categoryIds !== undefined) {
         await tx.productCategory.deleteMany({ where: { productId } });
         if (input.categoryIds.length) {
           await tx.productCategory.createMany({
-            data: input.categoryIds.map((categoryId) => ({ productId, categoryId })),
+            data: [...new Set(input.categoryIds)].map((categoryId) => ({ productId, categoryId })),
             skipDuplicates: true,
           });
         }
@@ -121,7 +120,7 @@ export class AdminProductsService {
           metadata: { fields: Object.keys(input) },
         },
       });
-      return product;
+      return tx.product.findUniqueOrThrow({ where: { id: productId }, include: adminProductInclude });
     });
   }
 
