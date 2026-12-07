@@ -140,7 +140,7 @@ test('customer order detail route uses the authenticated customer-scoped order A
   assert.match(component, /ordersApi\.get\(number/);
   assert.match(component, /status !== 'authenticated'/);
   assert.match(component, /safeTrackingUrl/);
-  assert.match(client, /get: \(number: string\) => apiRequest<CustomerOrder>/);
+  assert.match(client, /get: \(number: string, signal\?: AbortSignal\) => apiRequest<CustomerOrder>/);
   assert.match(service, /where: \{ userId, number \}/);
 });
 
