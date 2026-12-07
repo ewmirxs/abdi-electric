@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import 'reflect-metadata';
 
 const base = process.env.API_BASE_URL ?? 'http://127.0.0.1:4000/api/v1';
 const origin = process.env.TEST_ORIGIN ?? 'http://localhost:3000';
