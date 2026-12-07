@@ -165,3 +165,14 @@ test('inventory reservation lifecycle is reference-scoped, serialized and idempo
   assert.match(migration, /UPDATE "InventoryMovement"[\s\S]*'legacy:' \|\| "id"/);
   assert.match(migration, /CREATE UNIQUE INDEX "InventoryMovement_idempotencyKey_key"/);
 });
+
+
+test('inventory database constraints preserve non-negative stock and reservation bounds', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070007_inventory_invariants/migration.sql', import.meta.url), 'utf8');
+  assert.match(migration, /"quantity" >= 0/);
+  assert.match(migration, /"reserved" >= 0/);
+  assert.match(migration, /"reserved" <= "quantity"/);
+  assert.match(migration, /"lowStockThreshold" >= 0/);
+  assert.equal((migration.match(/ADD CONSTRAINT/g) ?? []).length, 4);
+});
