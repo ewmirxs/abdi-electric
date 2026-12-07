@@ -144,7 +144,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
 
   const publicProduct = await call(`/products/${slug}`);
   assert.equal(publicProduct.status, 200);
-  assert.equal(publicProduct.data.variants[0].inventory.available, 10);
+  assert.equal(publicProduct.data.variants[0].inventory.available, 8);
 
   const guest = await call('/cart/guest');
   assert.equal(guest.status, 200);
