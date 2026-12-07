@@ -17,7 +17,7 @@ Last updated: 2026-12-07
 - Role/permission relational models and reusable role guard primitives.
 - PostgreSQL Prisma schema and ordered SQL migration history covering 27 models.
 - Seed creates base CUSTOMER/ADMIN roles, ABDI ELECTRIC brand and seven electrical-product categories without fake demo inventory; the old demo product is retired to DRAFT without deleting historical references.
-- Atomic inventory reserve/release/commit operations with transactionally recorded inventory movements. Reservation lifecycle operations are serialized per SKU and use unique idempotency keys to prevent duplicate reserve/release/commit effects.
+- PostgreSQL inventory constraints now enforce non-negative on-hand stock, non-negative reserved stock, reserved stock not exceeding on-hand stock, and a non-negative low-stock threshold at the database boundary.\n- Atomic inventory reserve/release/commit operations with transactionally recorded inventory movements. Reservation lifecycle operations are serialized per SKU and use unique idempotency keys to prevent duplicate reserve/release/commit effects.
 - Public catalog responses expose only calculated available stock, not raw inventory quantity, reserved quantity or low-stock thresholds.
 - Integer-minor-unit money helpers and validation tests.
 - Payment and shipping adapter contracts; unconfigured providers fail closed.
