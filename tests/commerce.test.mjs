@@ -342,3 +342,73 @@ test('money formatting respects ISO currency minor-unit precision', async () => 
   assert.equal(formatMoney({ amount: 1234, currency: 'USD' }, 'en-US'), '$12.34');
   assert.equal(formatMoney({ amount: 1234, currency: 'JPY' }, 'en-US'), '¥1,234');
 });
+
+
+test('Prisma 7 uses the PostgreSQL adapter for API, seed and integration clients', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [apiPackage, schema, config, service, seed, integration, dockerfile] = await Promise.all([
+    readFile(new URL('../apps/api/package.json', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/prisma.config.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/src/prisma.service.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/prisma/seed.ts', import.meta.url), 'utf8'),
+    readFile(new URL('./api.integration.mjs', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/Dockerfile', import.meta.url), 'utf8'),
+  ]);
+  const pkg = JSON.parse(apiPackage);
+  assert.equal(pkg.dependencies.prisma, '7.10.1');
+  assert.equal(pkg.dependencies['@prisma/client'], '7.10.1');
+  assert.equal(pkg.dependencies['@prisma/adapter-pg'], '7.10.1');
+  assert.ok(pkg.dependencies.tsx);
+  assert.match(schema, /datasource db \{\s*provider = "postgresql"/);
+  assert.doesNotMatch(schema, /url\s*=\s*env\("DATABASE_URL"\)/);
+  assert.match(config, /datasource:\s*\{\s*url: env\('DATABASE_URL'\)/);
+  assert.match(service, /new PrismaPg\(/);
+  assert.match(seed, /new PrismaPg\(/);
+  assert.match(integration, /new PrismaPg\(/);
+  assert.match(dockerfile, /ARG DATABASE_URL=/);
+});
+
+test('administrator seeding cannot silently promote a customer account', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const seed = await readFile(new URL('../apps/api/prisma/seed.ts', import.meta.url), 'utf8');
+  assert.match(seed, /existingAdmin\.roles\.some/);
+  assert.match(seed, /belongs to a non-admin account/);
+  assert.match(seed, /session\.updateMany/);
+  assert.match(seed, /revokedAt: new Date\(\)/);
+});
+
+test('production containers run unprivileged and wait for service readiness', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const apiDockerfile = await readFile(new URL('../apps/api/Dockerfile', import.meta.url), 'utf8');
+  const webDockerfile = await readFile(new URL('../apps/web/Dockerfile', import.meta.url), 'utf8');
+  const compose = await readFile(new URL('../compose.production.yaml', import.meta.url), 'utf8');
+  assert.match(apiDockerfile, /USER node/);
+  assert.match(webDockerfile, /USER node/);
+  assert.match(compose, /service_healthy/);
+  assert.match(compose, /healthcheck:/);
+  assert.match(compose, /profiles: \["seed"\]/);
+});
+
+test('storefront money formatting uses currency-specific minor-unit precision', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const money = await readFile(new URL('../apps/web/src/lib/money.ts', import.meta.url), 'utf8');
+  const pages = [
+    '../apps/web/src/app/page.tsx',
+    '../apps/web/src/app/products/page.tsx',
+    '../apps/web/src/app/products/[slug]/page.tsx',
+    '../apps/web/src/components/cart-view.tsx',
+    '../apps/web/src/components/checkout-view.tsx',
+    '../apps/web/src/components/orders-view.tsx',
+    '../apps/web/src/components/order-detail-view.tsx',
+    '../apps/web/src/components/wishlist-view.tsx',
+    '../apps/web/src/components/admin-orders-panel.tsx',
+  ];
+  assert.match(money, /resolvedOptions\(\)\.maximumFractionDigits/);
+  assert.match(money, /majorCurrencyAmount/);
+  for (const path of pages) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /formatStoreMoney/);
+    assert.doesNotMatch(source, /amount\s*\/\s*100/);
+  }
+});
