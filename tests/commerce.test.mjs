@@ -128,3 +128,25 @@ test('customer address book supports editing existing addresses through the prot
   assert.match(component, /ذخیره تغییرات/);
   assert.match(service, /usedByOrder > 0 && changesAddressDetails/);
 });
+
+
+test('customer order detail route uses the authenticated customer-scoped order API', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const route = await readFile(new URL('../apps/web/src/app/account/orders/[number]/page.tsx', import.meta.url), 'utf8');
+  const component = await readFile(new URL('../apps/web/src/components/order-detail-view.tsx', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../apps/web/src/lib/store-api.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/orders/orders.service.ts', import.meta.url), 'utf8');
+  assert.match(route, /OrderDetailView/);
+  assert.match(component, /ordersApi\.get\(number/);
+  assert.match(component, /status !== 'authenticated'/);
+  assert.match(component, /safeTrackingUrl/);
+  assert.match(client, /get: \(number: string\) => apiRequest<CustomerOrder>/);
+  assert.match(service, /where: \{ userId, number \}/);
+});
+
+test('customer order list links to order detail pages', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const component = await readFile(new URL('../apps/web/src/components/orders-view.tsx', import.meta.url), 'utf8');
+  assert.match(component, /\/account\/orders\//);
+  assert.match(component, /encodeURIComponent\(order\.number\)/);
+});
