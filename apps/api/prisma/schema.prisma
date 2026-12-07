@@ -170,7 +170,7 @@ model ProductVariant {
   attributes Json
   price Int
   compareAtPrice Int?
-  currency String @default("USD")
+  currency String @default("IRT")
   weightGrams Int @default(0)
   isActive Boolean @default(true)
   product Product @relation(fields:[productId], references:[id], onDelete:Cascade)
