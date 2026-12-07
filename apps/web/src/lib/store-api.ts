@@ -327,6 +327,23 @@ export const ordersApi = {
   get: (number: string, signal?: AbortSignal) => apiRequest<CustomerOrder>('/orders/' + encodeURIComponent(number), { signal }),
 };
 
+export type AdminOrder = {
+  id: string;
+  number: string;
+  email: string;
+  status: string;
+  currency: string;
+  subtotal: number;
+  discountTotal: number;
+  shippingTotal: number;
+  taxTotal: number;
+  grandTotal: number;
+  createdAt: string;
+  itemCount: number;
+  payments: { id: string; provider: string; status: string; amount: number; currency: string; createdAt: string }[];
+  shipments: { id: string; provider: string; trackingNumber: string | null; trackingUrl: string | null; status: string; shippedAt: string | null; deliveredAt: string | null }[];
+};
+
 export type AdminCategory = { id: string; name: string; slug: string };
 export type AdminBrand = { id: string; name: string };
 export type AdminProduct = {
@@ -345,6 +362,7 @@ export type AdminProductInput = {
   variants: { sku: string; title: string; attributes: Record<string, unknown>; price: number; currency: string; weightGrams: number; quantity: number; lowStockThreshold?: number }[];
 };
 export const adminApi = {
+  orders: (status?: string) => apiRequest<AdminOrder[]>('/admin/orders' + (status ? '?status=' + encodeURIComponent(status) : '')),
   categories: () => apiRequest<AdminCategory[]>('/admin/products/categories'),
   brands: () => apiRequest<AdminBrand[]>('/admin/products/brands'),
   list: () => apiRequest<AdminProduct[]>('/admin/products'),
