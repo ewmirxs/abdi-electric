@@ -139,6 +139,7 @@ export default async function ProductsPage({
                       }
                       alt={product.images[0]?.alt ?? product.name}
                       fill
+                      unoptimized
                       sizes="(max-width: 700px) 50vw, 25vw"
                       className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
