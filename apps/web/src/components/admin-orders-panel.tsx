@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronDown, RefreshCw, ShieldAlert, ClipboardList } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { adminApi, getErrorMessage, type AdminOrder, type AdminOrderDetail } from '@/lib/store-api';
+import { formatStoreMoney } from '@/lib/money';
 
 const statusLabels: Record<string, string> = {
   PENDING: 'در انتظار تأیید',
@@ -19,11 +20,7 @@ const statusLabels: Record<string, string> = {
 const statuses = Object.keys(statusLabels);
 
 function money(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount / 100);
-  } catch {
-    return new Intl.NumberFormat('fa-IR').format(amount / 100) + ' ' + currency;
-  }
+  return formatStoreMoney(amount, currency);
 }
 
 export function AdminOrdersPanel() {
