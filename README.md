@@ -187,6 +187,7 @@ Base URL: `/api/v1`
 | `REDIS_URL` | نشانی Redis |
 | `JWT_ACCESS_SECRET` | کلید امضای Access Token؛ حداقل ۳۲ بایت تصادفی |
 | `CORS_ORIGINS` | فهرست Originهای مجاز، جداشده با کاما |
+| `TRUST_PROXY_HOPS` | تعداد پراکسی‌های معتمد جلوی API؛ در Compose تولیدی برای Nginx برابر ۱ است |
 | `STORE_NAME` | نام فروشگاه |
 | `STORE_DEFAULT_LOCALE` | زبان پیش‌فرض؛ مقدار فعلی `fa` |
 | `STORE_DEFAULT_CURRENCY` | واحد پول پیش‌فرض؛ مقدار فعلی `IRT` |
@@ -208,11 +209,11 @@ Base URL: `/api/v1`
 
 GitHub Actions برای Pull Requestهای مقصد `main` و Push به `main` این مراحل را اجرا می‌کند:
 
-1. نصب وابستگی‌ها با Node.js 22
-2. تولید Prisma Client با `npm run db:generate`
-3. اعمال migrationها و اجرای Seed پایه
-4. اجرای `npm test`
-5. Build بستهٔ shared، API و storefront با `npm run build`
+1. نصب وابستگی‌ها با Node.js 22 و اجرای `npm audit --audit-level=high`
+2. تولید Prisma Client، اعمال migrationها و اجرای Seed پایه
+3. اجرای تست‌های مخزن با `npm test` و بررسی TypeScript با `npm run lint`
+4. Build بستهٔ shared، API و storefront با `npm run build`
+5. اجرای API روی PostgreSQL آزمایشی و تست یکپارچهٔ واقعی مسیرهای احراز هویت، سبد مهمان، ادغام سبد، کاتالوگ، نشانی، Checkout، علاقه‌مندی‌ها، RBAC و رزرو هم‌زمان موجودی
 
 وضعیت اجرای آخر را در بخش Actions مخزن ببینید. موفقیت CI جایگزین تست یکپارچه با PostgreSQL، آزمون مرورگر، بررسی امنیتی یا تست پذیرش پیش از انتشار نیست.
 
@@ -225,7 +226,7 @@ GitHub Actions برای Pull Requestهای مقصد `main` و Push به `main` �
 - تکمیل گردش‌کار عملیاتی مدیریت سفارش‌ها با کنترل دسترسی و Audit Log
 - تکمیل حساب کاربری، نشانی‌ها، بازیابی رمز و تأیید ایمیل
 - تکمیل ترجمه و مسیرهای انگلیسی
-- تست‌های Integration و E2E و آماده‌سازی استقرار Production
+- تکمیل پوشش تست‌های Integration و افزودن Playwright E2E و آماده‌سازی استقرار Production
 
 ---
 
