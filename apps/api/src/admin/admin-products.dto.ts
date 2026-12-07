@@ -5,7 +5,7 @@ import {
 } from 'class-validator';
 
 export class AdminProductImageDto {
-  @IsUrl({ require_protocol: true }) @MaxLength(2048)
+  @IsUrl({ require_protocol: true, protocols: ['https'] }) @MaxLength(2048)
   url!: string;
 
   @IsString() @MaxLength(255)
