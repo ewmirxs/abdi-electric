@@ -172,7 +172,15 @@ export class AdminProductsService {
       });
       if (!variant) throw new NotFoundException('Product variant not found');
       if (!variant.inventory) throw new NotFoundException('Inventory record not found');
-      const previousQuantity = variant.inventory.quantity;
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Inventory" WHERE "id" = ${variant.inventory.id} FOR UPDATE
+      `;
+      const lockedInventory = await tx.inventory.findUnique({
+        where: { id: variant.inventory.id },
+        select: { quantity: true },
+      });
+      if (!lockedInventory) throw new NotFoundException('Inventory record not found');
+      const previousQuantity = lockedInventory.quantity;
       const rows = await tx.$queryRaw<Array<{ id: string; quantity: number; reserved: number }>>`
         UPDATE "Inventory"
         SET "quantity" = ${input.quantity}, "updatedAt" = NOW()
