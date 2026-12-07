@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { ArrowRight, ClipboardList, ExternalLink, MapPin, PackageCheck } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { getErrorMessage, ordersApi, type CustomerOrder } from '@/lib/store-api';
+import { formatStoreMoney } from '@/lib/money';
 
 const orderStatus: Record<string, string> = {
   PENDING: 'در انتظار تأیید', PAYMENT_PENDING: 'در انتظار پرداخت', PAID: 'پرداخت‌شده',
@@ -17,8 +18,7 @@ const paymentStatus: Record<string, string> = {
   FAILED: 'ناموفق', REFUNDED: 'برگشت‌خورده',
 };
 function money(amount: number, currency: string) {
-  try { return new Intl.NumberFormat('fa-IR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount / 100); }
-  catch { return new Intl.NumberFormat('fa-IR').format(amount / 100) + ' ' + currency; }
+  return formatStoreMoney(amount, currency);
 }
 function safeTrackingUrl(value: string | null) {
   if (!value) return null;
