@@ -81,6 +81,59 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   const productId = product.data.id;
   const variantId = product.data.variants[0].id;
 
+  const { PrismaClient } = await import('@prisma/client');
+  const inventoryModule = await import('../apps/api/dist/inventory/inventory.service.js');
+  const InventoryService = inventoryModule.InventoryService;
+  assert.ok(InventoryService);
+  const prisma = new PrismaClient();
+  try {
+    const inventory = new InventoryService(prisma);
+    const committedReference = `integration-commit-${suffix}`;
+    const firstReservation = await inventory.reserve(variantId, 2, committedReference);
+    const repeatedReservation = await inventory.reserve(variantId, 2, committedReference);
+    assert.equal(firstReservation.idempotent, false);
+    assert.equal(repeatedReservation.idempotent, true);
+
+    const firstCommit = await inventory.commit(variantId, 2, committedReference);
+    const repeatedCommit = await inventory.commit(variantId, 2, committedReference);
+    assert.equal(firstCommit.idempotent, false);
+    assert.equal(repeatedCommit.idempotent, true);
+
+    const releaseReference = `integration-release-${suffix}`;
+    await inventory.reserve(variantId, 1, releaseReference);
+    const firstRelease = await inventory.release(variantId, 1, releaseReference);
+    const repeatedRelease = await inventory.release(variantId, 1, releaseReference);
+    assert.equal(firstRelease.idempotent, false);
+    assert.equal(repeatedRelease.idempotent, true);
+
+    const raceReferences = [
+      `integration-race-a-${suffix}`,
+      `integration-race-b-${suffix}`,
+    ];
+    const race = await Promise.allSettled(
+      raceReferences.map((reference) => inventory.reserve(variantId, 5, reference)),
+    );
+    const winner = race.findIndex((result) => result.status === 'fulfilled');
+    assert.notEqual(winner, -1);
+    assert.equal(race.filter((result) => result.status === 'fulfilled').length, 1);
+    const loser = race.find((result) => result.status === 'rejected');
+    assert.equal(loser.reason.getStatus(), 409);
+    const lockedStock = await prisma.inventory.findUnique({ where: { variantId } });
+    assert.equal(lockedStock.quantity, 8);
+    assert.equal(lockedStock.reserved, 5);
+    await inventory.release(variantId, 5, raceReferences[winner]);
+
+    await assert.rejects(
+      inventory.reserve(variantId, 9, `integration-insufficient-${suffix}`),
+      (error) => error.getStatus?.() === 409,
+    );
+    const finalStock = await prisma.inventory.findUnique({ where: { variantId } });
+    assert.equal(finalStock.quantity, 8);
+    assert.equal(finalStock.reserved, 0);
+  } finally {
+    await prisma.$disconnect();
+  }
+
   const published = await call(`/admin/products/${productId}/publish`, {
     method: 'POST', token: adminToken,
   });
