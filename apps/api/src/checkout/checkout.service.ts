@@ -128,13 +128,13 @@ export class CheckoutService {
         rate.currency !== context.currency ||
         (rate.estimatedDays !== undefined &&
           (!Number.isSafeInteger(rate.estimatedDays) || rate.estimatedDays < 1)) ||
-        serviceCodes.has(rate.serviceCode)
+        serviceCodes.has(rate.serviceCode.trim())
       ) {
         throw new BadGatewayException('Shipping provider returned an invalid or duplicate rate');
       }
-      serviceCodes.add(rate.serviceCode);
+      serviceCodes.add(rate.serviceCode.trim());
     }
 
-    return { rates, currency: context.currency, totalWeightGrams: context.totalWeightGrams };
+    const normalizedRates = (rates as ShippingRate[]).map((rate) => ({\n      ...rate, serviceCode: rate.serviceCode.trim(), serviceName: rate.serviceName.trim(),\n    }));\n    return { rates: normalizedRates, currency: context.currency, totalWeightGrams: context.totalWeightGrams };
   }
 }
