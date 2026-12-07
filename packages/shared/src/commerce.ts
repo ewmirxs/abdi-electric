@@ -48,6 +48,6 @@ export function availableInventory(quantity: number, reserved: number): number {
 export function formatMoney(money: Money, locale: string): string {
   assertMinorUnits(money.amount, 'amount');
   const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency: money.currency });
-  const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
+  const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
   return formatter.format(money.amount / (10 ** fractionDigits));
 }
