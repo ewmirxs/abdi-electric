@@ -1,0 +1,93 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { RefreshCw, ShieldAlert, ClipboardList } from 'lucide-react';
+import { useAuth } from '@/components/auth-provider';
+import { adminApi, getErrorMessage, type AdminOrder } from '@/lib/store-api';
+
+const statusLabels: Record<string, string> = {
+  PENDING: 'در انتظار تأیید',
+  PAYMENT_PENDING: 'در انتظار پرداخت',
+  PAID: 'پرداخت‌شده',
+  PROCESSING: 'در حال آماده‌سازی',
+  SHIPPED: 'ارسال‌شده',
+  DELIVERED: 'تحویل‌شده',
+  CANCELLED: 'لغوشده',
+  REFUNDED: 'مستردشده',
+};
+const statuses = Object.keys(statusLabels);
+
+function money(amount: number, currency: string) {
+  try {
+    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount / 100);
+  } catch {
+    return new Intl.NumberFormat('fa-IR').format(amount / 100) + ' ' + currency;
+  }
+}
+
+export function AdminOrdersPanel() {
+  const { status: authStatus, user } = useAuth();
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setOrders(await adminApi.orders(status || undefined));
+    } catch (reason) {
+      setError(getErrorMessage(reason));
+    } finally {
+      setLoading(false);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (authStatus === 'authenticated' && user?.roles?.includes('ADMIN')) void load();
+    else if (authStatus !== 'loading') setLoading(false);
+  }, [authStatus, user, load]);
+
+  if (authStatus === 'loading') {
+    return <div aria-busy="true" className="border border-[#e2e8f0] bg-white p-8 text-center text-xs text-[#8a97a8]">در حال بررسی دسترسی مدیر…</div>;
+  }
+  if (authStatus !== 'authenticated') {
+    return <div className="border border-[#e2e8f0] bg-white p-8 text-center"><ShieldAlert size={28} className="mx-auto text-[#1d6fe0]" /><h2 className="mt-4 text-sm font-semibold">ورود مدیر لازم است</h2><Link href="/account" className="solid-button mt-5">ورود به حساب</Link></div>;
+  }
+  if (!user?.roles?.includes('ADMIN')) {
+    return <div className="border border-[#f0c2c2] bg-white p-8 text-center"><ShieldAlert size={28} className="mx-auto text-[#a12a2a]" /><h2 className="mt-4 text-sm font-semibold">دسترسی مدیریت ندارید</h2><Link href="/admin" className="outline-button mt-5">بازگشت به مدیریت</Link></div>;
+  }
+
+  return <section className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <label className="text-xs text-[#5b6878]">وضعیت سفارش
+        <select value={status} onChange={event => setStatus(event.target.value)} className="mr-2 border border-[#dbe3ec] bg-white px-3 py-2 text-xs">
+          <option value="">همه سفارش‌ها</option>
+          {statuses.map(value => <option key={value} value={value}>{statusLabels[value]}</option>)}
+        </select>
+      </label>
+      <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 text-xs text-[#1d6fe0] disabled:opacity-50"><RefreshCw size={13} />به‌روزرسانی</button>
+    </div>
+    {error && <p role="alert" className="border border-[#f0c2c2] bg-[#fdf2f2] p-3 text-xs text-[#a12a2a]">{error}</p>}
+    {loading ? <p aria-busy="true" className="border border-[#e2e8f0] bg-white p-8 text-center text-xs text-[#8a97a8]">در حال دریافت سفارش‌ها…</p>
+      : orders.length === 0 ? <div className="border border-[#e2e8f0] bg-white p-10 text-center"><ClipboardList size={28} className="mx-auto text-[#8a97a8]" /><p className="mt-3 text-xs text-[#8a97a8]">سفارشی برای نمایش وجود ندارد.</p></div>
+      : <div className="space-y-3">
+        {orders.map(order => <article key={order.id} className="border border-[#e2e8f0] bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="text-[11px] text-[#8a97a8]">شماره سفارش</p><h2 dir="ltr" className="mt-1 text-sm font-semibold text-[#0b1b2b]">{order.number}</h2><p dir="ltr" className="mt-1 text-right text-[11px] text-[#5b6878]">{order.email}</p></div>
+            <span className="bg-[#eef5ff] px-3 py-2 text-[10px] font-medium text-[#1d6fe0]">{statusLabels[order.status] || order.status}</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#edf0f4] pt-4 text-xs sm:grid-cols-3">
+            <div><p className="text-[10px] text-[#8a97a8]">مبلغ نهایی</p><strong className="mt-1 block">{money(order.grandTotal, order.currency)}</strong></div>
+            <div><p className="text-[10px] text-[#8a97a8]">تعداد ردیف کالا</p><strong className="mt-1 block">{order.itemCount.toLocaleString('fa-IR')}</strong></div>
+            <div><p className="text-[10px] text-[#8a97a8]">تاریخ ثبت</p><strong className="mt-1 block">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(order.createdAt))}</strong></div>
+          </div>
+          {order.payments.length > 0 && <p className="mt-3 text-[11px] text-[#5b6878]">پرداخت: {order.payments.map(payment => payment.provider + ' · ' + payment.status).join('، ')}</p>}
+          {order.shipments.length > 0 && <p className="mt-2 text-[11px] text-[#5b6878]">ارسال: {order.shipments.map(shipment => shipment.provider + ' · ' + shipment.status).join('، ')}</p>}
+        </article>)}
+      </div>}
+    <p className="text-[10px] leading-6 text-[#8a97a8]">این بخش فعلاً فقط‌خواندنی است؛ تغییر وضعیت سفارش و عملیات پرداخت/ارسال تا زمان تکمیل گردش‌کارهای امن غیرفعال نگه داشته شده‌اند.</p>
+  </section>;
+}
