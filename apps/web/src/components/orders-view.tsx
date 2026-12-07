@@ -92,7 +92,7 @@ export function OrdersView() {
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#edf0f4] pb-4">
           <div>
             <p className="text-xs text-[#8a97a8]">شماره سفارش</p>
-            <p dir="ltr" className="mt-1 text-sm font-semibold text-[#0b1b2b]">{order.number}</p>
+            <Link href={`/account/orders/${encodeURIComponent(order.number)}`} dir="ltr" className="mt-1 inline-block text-sm font-semibold text-[#1d6fe0] hover:underline">{order.number}</Link>
             <p className="mt-1 text-[11px] text-[#8a97a8]">{date(order.createdAt)}</p>
           </div>
           <span className="bg-[#eef5ff] px-3 py-2 text-[11px] font-medium text-[#1d6fe0]">{orderStatus[order.status] || order.status}</span>
