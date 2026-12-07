@@ -199,3 +199,23 @@ test('admin order management is role-protected, bounded and excludes payment sec
   assert.match(component, /adminApi\.orders\(status \|\| undefined\)/);
   assert.match(route, /AdminOrdersPanel/);
 });
+
+
+test('admin order detail endpoint returns fulfillment details without payment secrets', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const controller = await readFile(new URL('../apps/api/src/admin/admin-orders.controller.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-orders.service.ts', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../apps/web/src/lib/store-api.ts', import.meta.url), 'utf8');
+  const component = await readFile(new URL('../apps/web/src/components/admin-orders-panel.tsx', import.meta.url), 'utf8');
+  assert.match(controller, /@Get\(':number'\)/);
+  assert.match(controller, /this\.orders\.get\(number\)/);
+  assert.match(service, /where: \{ number \}/);
+  assert.match(service, /NotFoundException\('Order not found'\)/);
+  assert.match(service, /items: \{[\s\S]*select: \{ id: true, sku: true, title: true, quantity: true, unitPrice: true, total: true \}/);
+  assert.match(service, /shippingAddress: \{[\s\S]*recipient: true/);
+  assert.doesNotMatch(service, /rawEvent|providerReference/);
+  assert.match(client, /order: \(number: string\) => apiRequest<AdminOrderDetail>/);
+  assert.match(component, /adminApi\.order\(number\)/);
+  assert.match(component, /expandedOrder\.items\.map/);
+  assert.match(component, /expandedOrder\.shippingAddress/);
+});
