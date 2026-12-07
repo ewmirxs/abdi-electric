@@ -177,6 +177,32 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   assert.ok(customerToken);
   assert.ok(refreshCookie);
   assert.match(registration.cookies.join(';'), /HttpOnly/i);
+
+  const duplicateEmail = `ci-register-race-${suffix}@example.com`;
+  const duplicateRegistrations = await Promise.all([
+    call('/auth/register', {
+      method: 'POST',
+      body: {
+        email: duplicateEmail,
+        password: 'Customer-Integration-123!',
+        firstName: 'Concurrent',
+        lastName: 'One',
+      },
+    }),
+    call('/auth/register', {
+      method: 'POST',
+      body: {
+        email: duplicateEmail,
+        password: 'Customer-Integration-123!',
+        firstName: 'Concurrent',
+        lastName: 'Two',
+      },
+    }),
+  ]);
+  assert.deepEqual(
+    duplicateRegistrations.map((result) => result.status).sort((a, b) => a - b),
+    [201, 409],
+  );
   assert.match(registration.cookies.join(';'), /SameSite=Strict/i);
 
   const profile = await call('/auth/me', { token: customerToken });
