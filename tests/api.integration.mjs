@@ -65,7 +65,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
       name: 'CI Integration Product',
       slug,
       description: 'A temporary product used by the automated API integration suite.',
-      brandId: brands.data.find((brand) => brand.slug === 'abdi-electric').id,
+      brandId: brands.data.find((brand) => brand.name === 'ABDI ELECTRIC').id,
       categoryIds: [categories.data.find((category) => category.slug === 'electrical-supplies').id],
       variants: [{
         sku: `CI-${suffix}`,
