@@ -9,7 +9,7 @@
 - [x] Implement authenticated customer address CRUD, default-address selection and order-history protection
 - [ ] Complete administrative RBAC policy coverage and account recovery / email verification
 - [x] Implement public catalog listing and product detail API
-- [x] Implement atomic inventory reserve / release / commit service
+- [x] Implement atomic inventory reserve / release / commit service with serialized, idempotent movement references
 - [x] Implement authenticated and guest cart APIs, storefront UI and guest-to-account merge
 - [x] Implement customer-scoped order detail API consumption and storefront detail page
 - [ ] Complete checkout and order workflows

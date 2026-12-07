@@ -17,7 +17,7 @@ Last updated: 2026-12-07
 - Role/permission relational models and reusable role guard primitives.
 - PostgreSQL Prisma schema and ordered SQL migration history covering 27 models.
 - Seed creates base CUSTOMER/ADMIN roles, ABDI ELECTRIC brand and seven electrical-product categories without fake demo inventory; the old demo product is retired to DRAFT without deleting historical references.
-- Atomic inventory reserve/release/commit operations with transactionally recorded inventory movements.
+- Atomic inventory reserve/release/commit operations with transactionally recorded inventory movements. Reservation lifecycle operations are serialized per SKU and use unique idempotency keys to prevent duplicate reserve/release/commit effects.
 - Public catalog responses expose only calculated available stock, not raw inventory quantity, reserved quantity or low-stock thresholds.
 - Integer-minor-unit money helpers and validation tests.
 - Payment and shipping adapter contracts; unconfigured providers fail closed.
@@ -26,7 +26,7 @@ Last updated: 2026-12-07
 
 ## Verification
 
-- GitHub Actions CI for merged commit `aeb4db64bf3a790ec36ec5d38a718737b6648806` completed successfully (run #32): dependency installation, Prisma Client generation, database migrations, catalog seed, repository tests and API/storefront production builds all passed.
+- GitHub Actions CI for merged commit `d47b87a31f6c73cf2af67242d1063ce706b395bd` completed successfully (run #46): dependency installation, Prisma Client generation, database migrations, catalog seed, repository tests and API/storefront production builds all passed.
 - Earlier repository checks include shared TypeScript compilation, business-rule tests, TypeScript/TSX syntax checks, JSON configuration, Compose YAML and deployment-artifact checks.
 
 ## Not verified / still required
