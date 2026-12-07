@@ -26,7 +26,7 @@ Last updated: 2026-12-07
 
 ## Verification
 
-- GitHub Actions CI for merged commit `aeb4db64bf3a790ec36ec5d38a718737b6648806` completed successfully (run #32): dependency installation, Prisma Client generation, database migrations, catalog seed, repository tests and API/storefront production builds all passed.
+- GitHub Actions CI for merged commit `d47b87a31f6c73cf2af67242d1063ce706b395bd` completed successfully (run #46): dependency installation, Prisma Client generation, database migrations, catalog seed, repository tests and API/storefront production builds all passed.
 - Earlier repository checks include shared TypeScript compilation, business-rule tests, TypeScript/TSX syntax checks, JSON configuration, Compose YAML and deployment-artifact checks.
 
 ## Not verified / still required
