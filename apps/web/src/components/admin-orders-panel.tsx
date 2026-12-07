@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { RefreshCw, ShieldAlert, ClipboardList } from 'lucide-react';
+import { ChevronDown, RefreshCw, ShieldAlert, ClipboardList } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { adminApi, getErrorMessage, type AdminOrder } from '@/lib/store-api';
+import { adminApi, getErrorMessage, type AdminOrder, type AdminOrderDetail } from '@/lib/store-api';
 
 const statusLabels: Record<string, string> = {
   PENDING: 'در انتظار تأیید',
@@ -32,10 +32,15 @@ export function AdminOrdersPanel() {
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [expandedOrder, setExpandedOrder] = useState<AdminOrderDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    setExpandedOrder(null);
+    setDetailError('');
     try {
       setOrders(await adminApi.orders(status || undefined));
     } catch (reason) {
@@ -44,6 +49,22 @@ export function AdminOrdersPanel() {
       setLoading(false);
     }
   }, [status]);
+
+  async function toggleDetails(number: string) {
+    if (expandedOrder?.number === number) {
+      setExpandedOrder(null);
+      return;
+    }
+    setDetailLoading(true);
+    setDetailError('');
+    try {
+      setExpandedOrder(await adminApi.order(number));
+    } catch (reason) {
+      setDetailError(getErrorMessage(reason));
+    } finally {
+      setDetailLoading(false);
+    }
+  }
 
   useEffect(() => {
     if (authStatus === 'authenticated' && user?.roles?.includes('ADMIN')) void load();
@@ -86,6 +107,32 @@ export function AdminOrdersPanel() {
           </div>
           {order.payments.length > 0 && <p className="mt-3 text-[11px] text-[#5b6878]">پرداخت: {order.payments.map(payment => payment.provider + ' · ' + payment.status).join('، ')}</p>}
           {order.shipments.length > 0 && <p className="mt-2 text-[11px] text-[#5b6878]">ارسال: {order.shipments.map(shipment => shipment.provider + ' · ' + shipment.status).join('، ')}</p>}
+          <button type="button" onClick={() => void toggleDetails(order.number)} disabled={detailLoading} className="mt-4 inline-flex items-center gap-2 border border-[#dbe3ec] px-3 py-2 text-[11px] text-[#1d6fe0] disabled:opacity-50">
+            <ChevronDown size={13} />{expandedOrder?.number === order.number ? 'بستن جزئیات' : 'مشاهده جزئیات'}
+          </button>
+          {detailLoading && <p className="mt-3 text-[11px] text-[#8a97a8]">در حال دریافت جزئیات سفارش…</p>}
+          {detailError && <p role="alert" className="mt-3 text-[11px] text-[#a12a2a]">{detailError}</p>}
+          {expandedOrder?.number === order.number && <div className="mt-4 space-y-4 border-t border-[#edf0f4] pt-4">
+            <div><h3 className="text-xs font-semibold text-[#0b1b2b]">اقلام سفارش</h3>
+              <ul className="mt-2 divide-y divide-[#edf0f4]">
+                {expandedOrder.items.map(item => <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2 text-[11px]">
+                  <span>{item.title} · {item.sku} · تعداد {item.quantity.toLocaleString('fa-IR')}</span>
+                  <strong>{money(item.total, expandedOrder.currency)}</strong>
+                </li>)}
+              </ul>
+            </div>
+            {expandedOrder.shippingAddress && <div><h3 className="text-xs font-semibold text-[#0b1b2b]">نشانی تحویل</h3>
+              <p className="mt-2 text-[11px] leading-6 text-[#5b6878]">{expandedOrder.shippingAddress.recipient} · {expandedOrder.shippingAddress.phone || 'بدون شماره تماس'}<br />{expandedOrder.shippingAddress.line1}{expandedOrder.shippingAddress.line2 ? '، ' + expandedOrder.shippingAddress.line2 : ''}<br />{[expandedOrder.shippingAddress.city, expandedOrder.shippingAddress.region, expandedOrder.shippingAddress.postalCode, expandedOrder.shippingAddress.countryCode].filter(Boolean).join(' · ')}</p>
+            </div>}
+            <div><h3 className="text-xs font-semibold text-[#0b1b2b]">ریز مبالغ</h3>
+              <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                <div><dt className="text-[#8a97a8]">جمع کالاها</dt><dd>{money(expandedOrder.subtotal, expandedOrder.currency)}</dd></div>
+                <div><dt className="text-[#8a97a8]">تخفیف</dt><dd>{money(expandedOrder.discountTotal, expandedOrder.currency)}</dd></div>
+                <div><dt className="text-[#8a97a8]">ارسال</dt><dd>{money(expandedOrder.shippingTotal, expandedOrder.currency)}</dd></div>
+                <div><dt className="text-[#8a97a8]">مالیات</dt><dd>{money(expandedOrder.taxTotal, expandedOrder.currency)}</dd></div>
+              </dl>
+            </div>
+          </div>}
         </article>)}
       </div>}
     <p className="text-[10px] leading-6 text-[#8a97a8]">این بخش فعلاً فقط‌خواندنی است؛ تغییر وضعیت سفارش و عملیات پرداخت/ارسال تا زمان تکمیل گردش‌کارهای امن غیرفعال نگه داشته شده‌اند.</p>
