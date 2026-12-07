@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import * as argon2 from 'argon2';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -31,6 +32,7 @@ export class AuthService {
   }
 
   private async issueSession(userId: string) {
+    const accessToken = this.accessToken(userId);
     const refresh = randomBytes(48).toString('base64url');
     await this.prisma.session.create({
       data: {
@@ -39,7 +41,7 @@ export class AuthService {
         expiresAt: new Date(Date.now() + 30 * 86400000),
       },
     });
-    return { accessToken: this.accessToken(userId), refreshToken: refresh, expiresIn: 900 };
+    return { accessToken, refreshToken: refresh, expiresIn: 900 };
   }
 
   async register(input: { email: string; password: string; firstName: string; lastName: string }) {
@@ -53,23 +55,31 @@ export class AuthService {
       timeCost: 2,
       parallelism: 1,
     });
-    const user = await this.prisma.$transaction(async (tx) => {
-      const role = await tx.role.upsert({
-        where: { name: 'CUSTOMER' },
-        update: {},
-        create: { name: 'CUSTOMER' },
+    let user;
+    try {
+      user = await this.prisma.$transaction(async (tx) => {
+        const role = await tx.role.upsert({
+          where: { name: 'CUSTOMER' },
+          update: {},
+          create: { name: 'CUSTOMER' },
+        });
+        return tx.user.create({
+          data: {
+            email,
+            passwordHash,
+            firstName: input.firstName.trim(),
+            lastName: input.lastName.trim(),
+            roles: { create: { roleId: role.id } },
+          },
+          select: { id: true, email: true, firstName: true, lastName: true },
+        });
       });
-      return tx.user.create({
-        data: {
-          email,
-          passwordHash,
-          firstName: input.firstName.trim(),
-          lastName: input.lastName.trim(),
-          roles: { create: { roleId: role.id } },
-        },
-        select: { id: true, email: true, firstName: true, lastName: true },
-      });
-    });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('An account with this email already exists');
+      }
+      throw error;
+    }
     return { user, session: await this.issueSession(user.id) };
   }
 
@@ -112,7 +122,10 @@ export class AuthService {
     }
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },
-      include: { user: true },
+      select: {
+        id: true, userId: true, expiresAt: true, revokedAt: true,
+        user: { select: { status: true } },
+      },
     });
     if (
       !session ||
@@ -123,6 +136,7 @@ export class AuthService {
       throw new UnauthorizedException('Refresh session expired');
     }
     const next = randomBytes(48).toString('base64url');
+    const accessToken = this.accessToken(session.userId);
     await this.prisma.$transaction(async (tx) => {
       const revoked = await tx.session.updateMany({
         where: { id: session.id, revokedAt: null },
@@ -139,7 +153,7 @@ export class AuthService {
         },
       });
     });
-    return { accessToken: this.accessToken(session.userId), refreshToken: next, expiresIn: 900 };
+    return { accessToken, refreshToken: next, expiresIn: 900 };
   }
 
   async logout(token?: string) {
