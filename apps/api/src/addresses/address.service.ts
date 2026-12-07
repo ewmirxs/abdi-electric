@@ -20,7 +20,7 @@ export class AddressService {
   }
 
   private async lockCustomer(tx: Prisma.TransactionClient, userId: string) {
-    const rows = await tx.$queryRaw<Array<{ id: string }>>\`SELECT "id" FROM "User" WHERE "id" = \${userId} FOR UPDATE\`;
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
     if (!rows.length) throw new NotFoundException('Customer not found');
   }
 
