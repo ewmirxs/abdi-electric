@@ -326,3 +326,19 @@ test('product image inputs require HTTPS and external product images avoid optim
   assert.match(listing, /unoptimized/);
   assert.match(wishlist, /unoptimized/);
 });
+
+
+test('money calculations retain exact integer results near the safe-integer boundary', () => {
+  const subtotal = 9007199254740001;
+  const expectedDiscount = Number((BigInt(subtotal) * 9999n) / 10000n);
+  assert.equal(calculatePercentageDiscount(subtotal, 9999), expectedDiscount);
+  assert.throws(() => calculateOrderTotal({
+    subtotal: Number.MAX_SAFE_INTEGER, discount: 0, shipping: 1, tax: 0,
+  }), RangeError);
+});
+
+test('money formatting respects ISO currency minor-unit precision', async () => {
+  const { formatMoney } = await import('../packages/shared/dist/commerce.js');
+  assert.equal(formatMoney({ amount: 1234, currency: 'USD' }, 'en-US'), '$12.34');
+  assert.equal(formatMoney({ amount: 1234, currency: 'JPY' }, 'en-US'), '¥1,234');
+});
