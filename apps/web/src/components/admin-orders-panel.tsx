@@ -81,7 +81,7 @@ export function AdminOrdersPanel() {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#edf0f4] pt-4 text-xs sm:grid-cols-3">
             <div><p className="text-[10px] text-[#8a97a8]">مبلغ نهایی</p><strong className="mt-1 block">{money(order.grandTotal, order.currency)}</strong></div>
-            <div><p className="text-[10px] text-[#8a97a8]">تعداد ردیف کالا</p><strong className="mt-1 block">{order.itemCount.toLocaleString('fa-IR')}</strong></div>
+            <div><p className="text-[10px] text-[#8a97a8]">تعداد ردیف کالا</p><strong className="mt-1 block">{order._count.items.toLocaleString('fa-IR')}</strong></div>
             <div><p className="text-[10px] text-[#8a97a8]">تاریخ ثبت</p><strong className="mt-1 block">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(order.createdAt))}</strong></div>
           </div>
           {order.payments.length > 0 && <p className="mt-3 text-[11px] text-[#5b6878]">پرداخت: {order.payments.map(payment => payment.provider + ' · ' + payment.status).join('، ')}</p>}
