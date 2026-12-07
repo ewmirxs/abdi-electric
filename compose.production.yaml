@@ -23,6 +23,20 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     networks: [backend]
+  seed:
+    profiles: ["seed"]
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["npm", "run", "db:seed", "--workspace", "@commerce/api"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-commerce}?schema=public
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_FIRST_NAME: ${ADMIN_FIRST_NAME:-Store}
+      ADMIN_LAST_NAME: ${ADMIN_LAST_NAME:-Administrator}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [backend]
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     restart: unless-stopped
