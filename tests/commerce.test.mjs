@@ -235,3 +235,25 @@ test('checkout rejects unsafe cart arithmetic and malformed shipping provider ra
   assert.match(service, /BadGatewayException\('Shipping provider returned an invalid or duplicate rate'\)/);
   assert.doesNotMatch(service, /order\.create|inventoryService\.reserve/);
 });
+
+
+test('account form validation matches the API email and registration password rules', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const component = await readFile(new URL('../apps/web/src/components/account-panel.tsx', import.meta.url), 'utf8');
+  const dto = await readFile(new URL('../apps/api/src/auth/auth.dto.ts', import.meta.url), 'utf8');
+  assert.ok(component.includes(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`));
+  assert.doesNotMatch(component, /\\\\s/);
+  assert.match(component, /mode === 'register' && password\.length < 12/);
+  assert.match(dto, /@MinLength\(12\)/);
+});
+
+test('shipping adapter responses expose only the documented rate fields', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/checkout/checkout.service.ts', import.meta.url), 'utf8');
+  const normalized = service.slice(service.indexOf('const normalizedRates'), service.indexOf('return { rates: normalizedRates'));
+  assert.doesNotMatch(normalized, /\.\.\.rate/);
+  assert.match(normalized, /serviceCode: rate\.serviceCode\.trim\(\)/);
+  assert.match(normalized, /serviceName: rate\.serviceName\.trim\(\)/);
+  assert.match(normalized, /amount: rate\.amount/);
+  assert.match(normalized, /currency: rate\.currency/);
+});
