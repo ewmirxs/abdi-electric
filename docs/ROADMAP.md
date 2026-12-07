@@ -12,10 +12,13 @@
 - [x] Implement atomic inventory reserve / release / commit service with serialized, idempotent movement references
 - [x] Implement authenticated and guest cart APIs, storefront UI and guest-to-account merge
 - [x] Implement customer-scoped order detail API consumption and storefront detail page
-- [ ] Complete checkout and order workflows
+- [ ] Complete checkout and order workflows, including immutable address snapshot and expiring inventory reservations
 - [x] Define fail-closed payment and shipping provider contracts
 - [ ] Implement and verify real payment and shipping provider adapters
 - [ ] Complete admin management and reporting surfaces
-- [ ] Add integration and Playwright end-to-end suites
-- [ ] Run dependency, security, accessibility and performance audits
+- [x] Add PostgreSQL-backed API integration tests for authentication, cart merge, catalog, addresses, checkout preview, wishlist, RBAC, refresh rotation and concurrent inventory
+- [ ] Add Playwright end-to-end suites
+- [x] Run npm dependency audit with moderate severity threshold
+- [ ] Commit generated package-lock.json and switch CI/Docker installs to npm ci
+- [ ] Run SAST/DAST, accessibility and performance audits
 - [ ] Deploy to a real staging environment and verify backups/restore
