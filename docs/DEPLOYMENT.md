@@ -4,7 +4,7 @@
 
 1. Install Node.js 22+ and npm 10+.
 2. Copy `.env.example` to `.env`. The checked-in values are development examples only. For local Compose, keep `POSTGRES_PASSWORD` aligned with the password in `DATABASE_URL`.
-3. Start infrastructure: `docker compose up -d postgres redis`.
+3. Start the database: `docker compose up -d postgres`. Redis is available as an optional development service but is not required by the current API.
 4. Install dependencies: `npm install`.
 5. Generate Prisma Client and apply the initial migration: `npm run db:generate && npm run db:deploy`.
 6. Seed the development catalog: `npm run db:seed`.
