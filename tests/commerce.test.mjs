@@ -403,9 +403,11 @@ test('storefront money formatting uses currency-specific minor-unit precision', 
     '../apps/web/src/components/order-detail-view.tsx',
     '../apps/web/src/components/wishlist-view.tsx',
     '../apps/web/src/components/admin-orders-panel.tsx',
+    '../apps/web/src/components/admin-catalog-panel.tsx',
   ];
   assert.match(money, /resolvedOptions\(\)\.maximumFractionDigits/);
   assert.match(money, /majorCurrencyAmount/);
+  assert.match(money, /isIntlCurrencyCode/);
   for (const path of pages) {
     const source = await readFile(new URL(path, import.meta.url), 'utf8');
     assert.match(source, /formatStoreMoney/);
