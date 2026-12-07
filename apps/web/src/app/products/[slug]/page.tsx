@@ -6,6 +6,9 @@ import { AddToCartButton } from '@/components/add-to-cart-button';
 import { WishlistButton } from '@/components/wishlist-button';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
+import { formatMoneyDecimal, formatStoreMoney, isIntlCurrencyCode } from '@/lib/money';
+
+export const dynamic = 'force-dynamic';
 
 type Product = {
   id: string;
@@ -38,15 +41,7 @@ async function getProduct(slug: string): Promise<Product | null> {
 }
 
 function formatPrice(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount / 100);
-  } catch {
-    return `${new Intl.NumberFormat('fa-IR').format(amount / 100)} ${currency}`;
-  }
+  return formatStoreMoney(amount, currency);
 }
 
 export async function generateMetadata({
@@ -94,10 +89,10 @@ export default async function ProductPage({
     brand: product.brand?.name
       ? { '@type': 'Brand', name: product.brand.name }
       : undefined,
-    offers: variant
+    offers: variant && isIntlCurrencyCode(variant.currency)
       ? {
           '@type': 'Offer',
-          price: (variant.price / 100).toFixed(2),
+          price: formatMoneyDecimal(variant.price, variant.currency),
           priceCurrency: variant.currency,
           availability:
             available === undefined || available === null
@@ -138,6 +133,7 @@ export default async function ProductPage({
                   src={image.url}
                   alt={image.alt}
                   fill
+                  unoptimized
                   sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"
                 />

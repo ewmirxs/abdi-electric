@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Boxes, CheckCircle2, PackagePlus, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { adminApi, getErrorMessage, type AdminBrand, type AdminCategory, type AdminProduct } from '@/lib/store-api';
+import { formatStoreMoney } from '@/lib/money';
 
 const fieldClass = 'mt-1 w-full border border-[#dbe3ec] bg-white px-3 py-2.5 text-sm text-[#0b1b2b]';
 const emptyForm = {
@@ -162,7 +163,7 @@ export function AdminCatalogPanel() {
             </div>
             <div className="mt-4 space-y-3 border-t border-[#edf0f4] pt-4">
               {product.variants.map(variant => <div key={variant.id} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                <div><p className="text-xs font-medium text-[#0b1b2b]">{variant.title}</p><p dir="ltr" className="mt-1 text-[10px] text-[#8a97a8]">{variant.sku} · {variant.price.toLocaleString('en-US')} {variant.currency} · وزن {variant.weightGrams.toLocaleString('fa-IR')} گرم</p><p className="mt-1 text-[10px] text-[#5b6878]">موجودی: {variant.inventory?.quantity ?? '—'} · رزروشده: {variant.inventory?.reserved ?? '—'} · قابل فروش: {variant.inventory ? Math.max(variant.inventory.quantity - variant.inventory.reserved, 0) : '—'}</p></div>
+                <div><p className="text-xs font-medium text-[#0b1b2b]">{variant.title}</p><p dir="ltr" className="mt-1 text-[10px] text-[#8a97a8]">{variant.sku} · {formatStoreMoney(variant.price, variant.currency)} · وزن {variant.weightGrams.toLocaleString('fa-IR')} گرم</p><p className="mt-1 text-[10px] text-[#5b6878]">موجودی: {variant.inventory?.quantity ?? '—'} · رزروشده: {variant.inventory?.reserved ?? '—'} · قابل فروش: {variant.inventory ? Math.max(variant.inventory.quantity - variant.inventory.reserved, 0) : '—'}</p></div>
                 {variant.inventory && <div className="flex items-center gap-2"><input aria-label="موجودی جدید" type="number" min={variant.inventory.reserved} max={1000000} value={stockDrafts[variant.id] ?? String(variant.inventory.quantity)} onChange={e => setStockDrafts(current => ({ ...current, [variant.id]: e.target.value }))} className="w-24 border border-[#dbe3ec] px-2 py-2 text-xs" /><button type="button" disabled={busy} onClick={() => void saveStock(product, variant.id, variant.inventory!.quantity)} className="border border-[#dbe3ec] px-3 py-2 text-[10px] text-[#1d6fe0] disabled:opacity-50">ثبت موجودی</button></div>}
               </div>)}
             </div>

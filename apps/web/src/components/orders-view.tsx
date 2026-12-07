@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ClipboardList, ExternalLink, PackageCheck } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { getErrorMessage, ordersApi, type CustomerOrder } from '@/lib/store-api';
+import { formatStoreMoney } from '@/lib/money';
 
 const orderStatus: Record<string, string> = {
   PENDING: 'در انتظار تأیید',
@@ -25,11 +26,7 @@ const paymentStatus: Record<string, string> = {
 };
 
 function money(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount / 100);
-  } catch {
-    return new Intl.NumberFormat('fa-IR').format(amount / 100) + ' ' + currency;
-  }
+  return formatStoreMoney(amount, currency);
 }
 function date(value: string) {
   return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(value));

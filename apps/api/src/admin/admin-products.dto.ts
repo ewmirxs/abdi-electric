@@ -5,7 +5,7 @@ import {
 } from 'class-validator';
 
 export class AdminProductImageDto {
-  @IsUrl({ require_protocol: true }) @MaxLength(2048)
+  @IsUrl({ require_protocol: true, protocols: ['https'] }) @MaxLength(2048)
   url!: string;
 
   @IsString() @MaxLength(255)
@@ -25,7 +25,7 @@ export class AdminProductVariantDto {
   @IsObject()
   attributes!: Record<string, unknown>;
 
-  @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER)
+  @IsInt() @Min(0) @Max(2_147_483_647)
   price!: number;
 
   @IsInt() @Min(1) @Max(1_000_000)

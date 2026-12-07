@@ -8,14 +8,10 @@ import {
   ApiError, CART_MAX_QUANTITY, CART_MIN_QUANTITY, cartApi, guestCartApi,
   getErrorMessage, type Cart, type CartItem,
 } from '@/lib/store-api';
+import { formatStoreMoney } from '@/lib/money';
 
 function money(amount: number, currency: string) {
-  const majorUnits = amount / 100;
-  try {
-    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(majorUnits);
-  } catch {
-    return `${majorUnits.toLocaleString('fa-IR')} ${currency}`;
-  }
+  return formatStoreMoney(amount, currency);
 }
 function Quantity({ item, disabled, change }: { item: CartItem; disabled: boolean; change: (id: string, quantity: number) => void }) {
   return <div className="inline-flex border border-[#dbe3ec]">

@@ -26,12 +26,16 @@ export function AccountPanel() {
     event.preventDefault();
     setError('');
     setNotice('');
-    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('ایمیل معتبر وارد کنید.');
       return;
     }
-    if (password.length < 8) {
-      setError('رمز عبور باید حداقل ۸ کاراکتر باشد.');
+    if (mode === 'register' && password.length < 12) {
+      setError('رمز عبور برای ثبت‌نام باید حداقل ۱۲ کاراکتر باشد.');
+      return;
+    }
+    if (mode === 'login' && password.length < 1) {
+      setError('رمز عبور را وارد کنید.');
       return;
     }
     if (mode === 'register') {
@@ -120,7 +124,7 @@ export function AccountPanel() {
       <label htmlFor={passwordId} className="block text-xs text-[#0b1b2b]">رمز عبور<input id={passwordId} type="password" dir="ltr" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full border border-[#dbe3ec] px-3 py-3 text-sm" /></label>
       {mode === 'register' && <label className="block text-xs text-[#0b1b2b]">تکرار رمز عبور<input type="password" dir="ltr" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="mt-2 w-full border border-[#dbe3ec] px-3 py-3 text-sm" /></label>}
       <button type="submit" disabled={busy} className="solid-button w-full justify-center disabled:opacity-50">{busy ? 'لطفاً صبر کنید…' : mode === 'login' ? 'ورود' : 'ساخت حساب'}</button>
-      <p className="text-center text-[11px] leading-6 text-[#8a97a8]">رمز عبور باید حداقل ۸ کاراکتر باشد.</p>
+      {mode === 'register' && <p className="text-center text-[11px] leading-6 text-[#8a97a8]">رمز عبور باید حداقل ۱۲ کاراکتر باشد.</p>}
     </form>
   </section>;
 }

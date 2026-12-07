@@ -22,8 +22,16 @@ jobs:
     env:
       DATABASE_URL: postgresql://commerce:commerce_ci_password@localhost:5432/commerce?schema=public
       JWT_ACCESS_SECRET: ci-only-secret-key-at-least-32-characters-long
-      CORS_ORIGINS: http://localhost:3000
+      CORS_ORIGINS: https://example.test,http://localhost:3000
+      NEXT_PUBLIC_API_URL: https://example.test/api/v1
+      NEXT_PUBLIC_SITE_URL: https://example.test
+      POSTGRES_USER: commerce
+      POSTGRES_PASSWORD: commerce_ci_password
+      POSTGRES_DB: commerce
       NODE_ENV: test
+      API_PORT: 4000
+      ADMIN_EMAIL: ci-admin@example.com
+      ADMIN_PASSWORD: ci-only-admin-password-123!
     services:
       postgres:
         image: postgres:17-alpine
@@ -50,6 +58,17 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Export generated dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-npm-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Audit installed dependencies
+        run: npm audit --audit-level=moderate
+
       - name: Generate Prisma Client
         run: npm run db:generate
 
@@ -62,5 +81,37 @@ jobs:
       - name: Run repository tests
         run: npm test
 
+      - name: Type-check API and storefront
+        run: npm run lint
+
       - name: Build API and storefront
         run: npm run build
+
+      - name: Validate production Compose configuration
+        run: docker compose -f compose.production.yaml config --quiet
+
+      - name: Build production API and storefront containers
+        run: docker compose -f compose.production.yaml build api web
+
+      - name: Start API for integration tests
+        run: |
+          npm run start --workspace @commerce/api > /tmp/abdi-api.log 2>&1 &
+          echo $! > /tmp/abdi-api.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4000/api/v1/health/ready > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/abdi-api.log
+          exit 1
+
+      - name: Run PostgreSQL-backed API integration tests
+        run: node --test tests/api.integration.mjs
+
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/abdi-api.pid ]; then
+            kill "$(cat /tmp/abdi-api.pid)" || true
+          fi

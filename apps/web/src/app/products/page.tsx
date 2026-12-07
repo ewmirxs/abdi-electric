@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
+import { formatStoreMoney } from '@/lib/money';
+
+export const dynamic = 'force-dynamic';
 
 type Product = {
   id: string;
@@ -42,15 +45,7 @@ async function getProducts(category?: string): Promise<Product[]> {
 }
 
 function formatPrice(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount / 100);
-  } catch {
-    return `${new Intl.NumberFormat('fa-IR').format(amount / 100)} ${currency}`;
-  }
+  return formatStoreMoney(amount, currency);
 }
 
 export const metadata = {
@@ -139,6 +134,7 @@ export default async function ProductsPage({
                       }
                       alt={product.images[0]?.alt ?? product.name}
                       fill
+                      unoptimized
                       sizes="(max-width: 700px) 50vw, 25vw"
                       className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />

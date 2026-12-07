@@ -47,18 +47,31 @@ export class CheckoutService {
       if (!variant.isActive || variant.product.status !== 'PUBLISHED') {
         throw new ConflictException('A cart item is no longer available');
       }
+      if (!Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) {
+        throw new ConflictException('A cart item has an invalid quantity');
+      }
       if (!variant.inventory) throw new ConflictException('Inventory is not configured for a cart item');
       const available = Math.max(variant.inventory.quantity - variant.inventory.reserved, 0);
       if (available < item.quantity) {
         throw new ConflictException('Available stock changed for ' + variant.sku);
+      }
+      if (!Number.isSafeInteger(variant.price) || variant.price < 0) {
+        throw new ConflictException('A cart item has an invalid price: ' + variant.sku);
       }
       if (!Number.isSafeInteger(variant.weightGrams) || variant.weightGrams <= 0) {
         throw new ConflictException('Shipping weight is missing for ' + variant.sku);
       }
       currencies.add(variant.currency);
       const lineTotal = variant.price * item.quantity;
+      const lineWeight = variant.weightGrams * item.quantity;
+      if (!Number.isSafeInteger(lineTotal) || !Number.isSafeInteger(lineWeight)) {
+        throw new BadRequestException('Cart totals exceed supported limits');
+      }
       subtotal += lineTotal;
-      totalWeightGrams += variant.weightGrams * item.quantity;
+      totalWeightGrams += lineWeight;
+      if (!Number.isSafeInteger(subtotal) || !Number.isSafeInteger(totalWeightGrams)) {
+        throw new BadRequestException('Cart totals exceed supported limits');
+      }
       return {
         variantId: variant.id,
         sku: variant.sku,
@@ -75,9 +88,6 @@ export class CheckoutService {
 
     if (currencies.size !== 1) {
       throw new BadRequestException('Checkout currently supports one currency per cart');
-    }
-    if (!Number.isSafeInteger(subtotal) || !Number.isSafeInteger(totalWeightGrams)) {
-      throw new BadRequestException('Cart totals exceed supported limits');
     }
 
     return { address, items, subtotal, currency: [...currencies][0], totalWeightGrams };
@@ -104,12 +114,34 @@ export class CheckoutService {
       subtotal: context.subtotal,
       currency: context.currency,
     });
-    const validRates = rates.filter((rate: ShippingRate) =>
-      Number.isSafeInteger(rate.amount) && rate.amount >= 0 && rate.currency === context.currency,
-    );
-    if (validRates.length !== rates.length) {
-      throw new BadGatewayException('Shipping provider returned an invalid rate or currency');
+
+    if (!Array.isArray(rates)) {
+      throw new BadGatewayException('Shipping provider returned an invalid rate list');
     }
-    return { rates: validRates, currency: context.currency, totalWeightGrams: context.totalWeightGrams };
+    const serviceCodes = new Set<string>();
+    for (const rate of rates as ShippingRate[]) {
+      if (
+        !rate ||
+        typeof rate.serviceCode !== 'string' || !rate.serviceCode.trim() ||
+        typeof rate.serviceName !== 'string' || !rate.serviceName.trim() ||
+        !Number.isSafeInteger(rate.amount) || rate.amount < 0 ||
+        rate.currency !== context.currency ||
+        (rate.estimatedDays !== undefined &&
+          (!Number.isSafeInteger(rate.estimatedDays) || rate.estimatedDays < 1)) ||
+        serviceCodes.has(rate.serviceCode.trim())
+      ) {
+        throw new BadGatewayException('Shipping provider returned an invalid or duplicate rate');
+      }
+      serviceCodes.add(rate.serviceCode.trim());
+    }
+
+    const normalizedRates = (rates as ShippingRate[]).map((rate) => ({
+      serviceCode: rate.serviceCode.trim(),
+      serviceName: rate.serviceName.trim(),
+      amount: rate.amount,
+      currency: rate.currency,
+      ...(rate.estimatedDays !== undefined ? { estimatedDays: rate.estimatedDays } : {}),
+    }));
+    return { rates: normalizedRates, currency: context.currency, totalWeightGrams: context.totalWeightGrams };
   }
 }

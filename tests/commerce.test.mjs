@@ -219,3 +219,212 @@ test('admin order detail endpoint returns fulfillment details without payment se
   assert.match(component, /expandedOrder\.items\.map/);
   assert.match(component, /expandedOrder\.shippingAddress/);
 });
+
+test('checkout rejects unsafe cart arithmetic and malformed shipping provider rates', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/checkout/checkout.service.ts', import.meta.url), 'utf8');
+  assert.match(service, /Number\.isSafeInteger\(variant\.price\)/);
+  assert.match(service, /variant\.price < 0/);
+  assert.match(service, /Number\.isSafeInteger\(lineTotal\)/);
+  assert.match(service, /Number\.isSafeInteger\(lineWeight\)/);
+  assert.match(service, /Number\.isSafeInteger\(subtotal\)/);
+  assert.match(service, /Array\.isArray\(rates\)/);
+  assert.match(service, /serviceCodes\.has\(rate\.serviceCode\.trim\(\)\)/);
+  assert.match(service, /rate\.currency !== context\.currency/);
+  assert.match(service, /rate\.estimatedDays < 1/);
+  assert.match(service, /BadGatewayException\('Shipping provider returned an invalid or duplicate rate'\)/);
+  assert.doesNotMatch(service, /order\.create|inventoryService\.reserve/);
+});
+
+
+test('account form validation matches the API email and registration password rules', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const component = await readFile(new URL('../apps/web/src/components/account-panel.tsx', import.meta.url), 'utf8');
+  const dto = await readFile(new URL('../apps/api/src/auth/auth.dto.ts', import.meta.url), 'utf8');
+  assert.ok(component.includes(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`));
+  assert.doesNotMatch(component, /\\\\s/);
+  assert.match(component, /mode === 'register' && password\.length < 12/);
+  assert.match(dto, /@MinLength\(12\)/);
+});
+
+test('shipping adapter responses expose only the documented rate fields', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/checkout/checkout.service.ts', import.meta.url), 'utf8');
+  const normalized = service.slice(service.indexOf('const normalizedRates'), service.indexOf('return { rates: normalizedRates'));
+  assert.doesNotMatch(normalized, /\.\.\.rate/);
+  assert.match(normalized, /serviceCode: rate\.serviceCode\.trim\(\)/);
+  assert.match(normalized, /serviceName: rate\.serviceName\.trim\(\)/);
+  assert.match(normalized, /amount: rate\.amount/);
+  assert.match(normalized, /currency: rate\.currency/);
+});
+
+
+test('production storefront build receives public URLs and API pages render at runtime', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const dockerfile = await readFile(new URL('../apps/web/Dockerfile', import.meta.url), 'utf8');
+  const compose = await readFile(new URL('../compose.production.yaml', import.meta.url), 'utf8');
+  const pages = [
+    '../apps/web/src/app/page.tsx',
+    '../apps/web/src/app/products/page.tsx',
+    '../apps/web/src/app/products/[slug]/page.tsx',
+    '../apps/web/src/app/sitemap.ts',
+  ];
+  assert.match(dockerfile, /ARG NEXT_PUBLIC_API_URL/);
+  assert.match(dockerfile, /ARG NEXT_PUBLIC_SITE_URL/);
+  assert.match(dockerfile, /ENV NEXT_PUBLIC_API_URL=\$NEXT_PUBLIC_API_URL/);
+  assert.match(compose, /NEXT_PUBLIC_API_URL: \$\{NEXT_PUBLIC_API_URL:\?Set NEXT_PUBLIC_API_URL\}/);
+  assert.match(compose, /NEXT_PUBLIC_SITE_URL: \$\{NEXT_PUBLIC_SITE_URL:\?Set NEXT_PUBLIC_SITE_URL\}/);
+  for (const path of pages) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /export const dynamic = 'force-dynamic'/);
+  }
+});
+
+test('reverse proxy trust depth is configured before throttling requests', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const main = await readFile(new URL('../apps/api/src/main.ts', import.meta.url), 'utf8');
+  const compose = await readFile(new URL('../compose.production.yaml', import.meta.url), 'utf8');
+  const nginx = await readFile(new URL('../infra/nginx/default.conf', import.meta.url), 'utf8');
+  assert.match(main, /set\('trust proxy', trustProxyHops\)/);
+  assert.match(compose, /TRUST_PROXY_HOPS: \$\{TRUST_PROXY_HOPS:-1\}/);
+  assert.match(nginx, /proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for/);
+});
+
+test('admin stock adjustments lock inventory before calculating movement deltas', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-products.service.ts', import.meta.url), 'utf8');
+  const lock = service.indexOf('FOR UPDATE');
+  const previous = service.indexOf('const previousQuantity = lockedInventory.quantity');
+  const update = service.indexOf('UPDATE "Inventory"', previous);
+  assert.ok(lock >= 0 && previous > lock && update > previous);
+});
+
+test('admin price DTO cannot exceed PostgreSQL integer storage', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const dto = await readFile(new URL('../apps/api/src/admin/admin-products.dto.ts', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  assert.match(dto, /@Max\(2_147_483_647\)/);
+  assert.match(schema, /price Int\n/);
+});
+
+test('public catalog query parameters have bounded lengths and page range', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const controller = await readFile(new URL('../apps/api/src/products/products.controller.ts', import.meta.url), 'utf8');
+  assert.match(controller, /@MaxLength\(120\) q\?: string/);
+  assert.match(controller, /@MaxLength\(100\) category\?: string/);
+  assert.match(controller, /@Max\(10000\) page = 1/);
+});
+
+test('product image inputs require HTTPS and external product images avoid optimizer host mismatch', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const dto = await readFile(new URL('../apps/api/src/admin/admin-products.dto.ts', import.meta.url), 'utf8');
+  const productPage = await readFile(new URL('../apps/web/src/app/products/[slug]/page.tsx', import.meta.url), 'utf8');
+  const listing = await readFile(new URL('../apps/web/src/app/products/page.tsx', import.meta.url), 'utf8');
+  const wishlist = await readFile(new URL('../apps/web/src/components/wishlist-view.tsx', import.meta.url), 'utf8');
+  assert.match(dto, /protocols: \['https'\]/);
+  assert.match(productPage, /unoptimized/);
+  assert.match(listing, /unoptimized/);
+  assert.match(wishlist, /unoptimized/);
+});
+
+
+test('money calculations retain exact integer results near the safe-integer boundary', () => {
+  const subtotal = 9007199254740001;
+  const expectedDiscount = Number((BigInt(subtotal) * 9999n) / 10000n);
+  assert.equal(calculatePercentageDiscount(subtotal, 9999), expectedDiscount);
+  assert.throws(() => calculateOrderTotal({
+    subtotal: Number.MAX_SAFE_INTEGER, discount: 0, shipping: 1, tax: 0,
+  }), RangeError);
+});
+
+test('money formatting respects ISO currency minor-unit precision', async () => {
+  const { formatMoney } = await import('../packages/shared/dist/commerce.js');
+  assert.equal(formatMoney({ amount: 1234, currency: 'USD' }, 'en-US'), '$12.34');
+  assert.equal(formatMoney({ amount: 1234, currency: 'JPY' }, 'en-US'), '¥1,234');
+});
+
+
+test('Prisma 7 uses the PostgreSQL adapter for API, seed and integration clients', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [apiPackage, schema, config, service, seed, integration, dockerfile] = await Promise.all([
+    readFile(new URL('../apps/api/package.json', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/prisma.config.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/src/prisma.service.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/prisma/seed.ts', import.meta.url), 'utf8'),
+    readFile(new URL('./api.integration.mjs', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/api/Dockerfile', import.meta.url), 'utf8'),
+  ]);
+  const pkg = JSON.parse(apiPackage);
+  assert.equal(pkg.dependencies.prisma, '7.10.1');
+  assert.equal(pkg.dependencies['@prisma/client'], '7.10.1');
+  assert.equal(pkg.dependencies['@prisma/adapter-pg'], '7.10.1');
+  assert.ok(pkg.dependencies.tsx);
+  assert.match(schema, /datasource db \{\s*provider = "postgresql"/);
+  assert.doesNotMatch(schema, /url\s*=\s*env\("DATABASE_URL"\)/);
+  assert.match(config, /datasource:\s*\{\s*url: env\('DATABASE_URL'\)/);
+  assert.match(service, /new PrismaPg\(/);
+  assert.match(seed, /new PrismaPg\(/);
+  assert.match(integration, /new PrismaPg\(/);
+  assert.match(dockerfile, /ARG DATABASE_URL=/);
+});
+
+test('administrator seeding cannot silently promote a customer account', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const seed = await readFile(new URL('../apps/api/prisma/seed.ts', import.meta.url), 'utf8');
+  assert.match(seed, /existingAdmin\.roles\.some/);
+  assert.match(seed, /belongs to a non-admin account/);
+  assert.match(seed, /session\.updateMany/);
+  assert.match(seed, /revokedAt: new Date\(\)/);
+});
+
+test('production containers run unprivileged and wait for service readiness', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const apiDockerfile = await readFile(new URL('../apps/api/Dockerfile', import.meta.url), 'utf8');
+  const webDockerfile = await readFile(new URL('../apps/web/Dockerfile', import.meta.url), 'utf8');
+  const compose = await readFile(new URL('../compose.production.yaml', import.meta.url), 'utf8');
+  assert.match(apiDockerfile, /USER node/);
+  assert.match(webDockerfile, /USER node/);
+  assert.match(compose, /service_healthy/);
+  assert.match(compose, /healthcheck:/);
+  assert.match(compose, /profiles: \["seed"\]/);
+});
+
+test('storefront money formatting uses currency-specific minor-unit precision', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const money = await readFile(new URL('../apps/web/src/lib/money.ts', import.meta.url), 'utf8');
+  const pages = [
+    '../apps/web/src/app/page.tsx',
+    '../apps/web/src/app/products/page.tsx',
+    '../apps/web/src/app/products/[slug]/page.tsx',
+    '../apps/web/src/components/cart-view.tsx',
+    '../apps/web/src/components/checkout-view.tsx',
+    '../apps/web/src/components/orders-view.tsx',
+    '../apps/web/src/components/order-detail-view.tsx',
+    '../apps/web/src/components/wishlist-view.tsx',
+    '../apps/web/src/components/admin-orders-panel.tsx',
+    '../apps/web/src/components/admin-catalog-panel.tsx',
+  ];
+  assert.match(money, /resolvedOptions\(\)\.maximumFractionDigits/);
+  assert.match(money, /majorCurrencyAmount/);
+  assert.match(money, /isIntlCurrencyCode/);
+  for (const path of pages) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /formatStoreMoney/);
+    assert.doesNotMatch(source, /amount\s*\/\s*100/);
+  }
+});
+
+
+test('database, admin form and storefront share the IRT default currency convention', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../apps/api/prisma/migrations/202612080001_variant_currency_default_irt/migration.sql', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-products.service.ts', import.meta.url), 'utf8');
+  const form = await readFile(new URL('../apps/web/src/components/admin-catalog-panel.tsx', import.meta.url), 'utf8');
+  assert.match(schema, /currency String @default\("IRT"\)/);
+  assert.match(migration, /ALTER COLUMN "currency" SET DEFAULT 'IRT'/);
+  assert.match(service, /currency: variant\.currency \?\? 'IRT'/);
+  assert.match(form, /currency: 'IRT'/);
+  assert.match(form, /قیمت \(واحد خرد ارز\)/);
+});

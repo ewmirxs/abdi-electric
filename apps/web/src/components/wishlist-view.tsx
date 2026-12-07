@@ -6,13 +6,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Heart, Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { getErrorMessage, wishlistApi, type WishlistEntry } from '@/lib/store-api';
+import { formatStoreMoney } from '@/lib/money';
 
 function formatPrice(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount / 100);
-  } catch {
-    return new Intl.NumberFormat('fa-IR').format(amount / 100) + ' ' + currency;
-  }
+  return formatStoreMoney(amount, currency);
 }
 
 export function WishlistView() {
@@ -76,7 +73,7 @@ export function WishlistView() {
         const variant = item.product.variants[0];
         return <article key={item.id} className="flex gap-4 border border-[#e2e8f0] bg-white p-3">
           <Link href={'/products/' + item.product.slug} className="relative h-28 w-24 shrink-0 overflow-hidden bg-[#eef1f5]">
-            {image ? <Image src={image.url} alt={image.alt || item.product.name} fill sizes="96px" className="object-cover" /> : <div className="grid h-full place-items-center text-[10px] text-[#8a97a8]">ABDI</div>}
+            {image ? <Image src={image.url} alt={image.alt || item.product.name} fill unoptimized sizes="96px" className="object-cover" /> : <div className="grid h-full place-items-center text-[10px] text-[#8a97a8]">ABDI</div>}
           </Link>
           <div className="flex min-w-0 flex-1 flex-col">
             <Link href={'/products/' + item.product.slug} className="text-sm font-medium leading-6 text-[#0b1b2b] hover:text-[#1d6fe0]">{item.product.name}</Link>
