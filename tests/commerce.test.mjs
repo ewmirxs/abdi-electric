@@ -301,7 +301,7 @@ test('admin stock adjustments lock inventory before calculating movement deltas'
 
 test('admin price DTO cannot exceed PostgreSQL integer storage', async () => {
   const { readFile } = await import('node:fs/promises');
-  const dto = await readFile(new URL('../apps/api/src/admin/admin-products.dto.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-products.service.ts', import.meta.url), 'utf8');
   const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
   assert.match(dto, /@Max\(2_147_483_647\)/);
   assert.match(schema, /price Int\n/);
@@ -424,7 +424,7 @@ test('database, admin form and storefront share the IRT default currency convent
   const form = await readFile(new URL('../apps/web/src/components/admin-catalog-panel.tsx', import.meta.url), 'utf8');
   assert.match(schema, /currency String @default\("IRT"\)/);
   assert.match(migration, /ALTER COLUMN "currency" SET DEFAULT 'IRT'/);
-  assert.match(dto, /currency = 'IRT'/);
+  assert.match(service, /currency: variant\.currency \?\? 'IRT'/);
   assert.match(form, /currency: 'IRT'/);
   assert.match(form, /قیمت \(واحد خرد ارز\)/);
 });
