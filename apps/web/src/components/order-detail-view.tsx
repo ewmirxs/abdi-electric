@@ -29,7 +29,7 @@ function safeTrackingUrl(value: string | null) {
 export function OrderDetailView() {
   const { status } = useAuth();
   const params = useParams<{ number: string }>();
-  const number = decodeURIComponent(params.number);
+  const number = params.number;
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
