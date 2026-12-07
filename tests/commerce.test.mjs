@@ -176,3 +176,26 @@ test('inventory database constraints preserve non-negative stock and reservation
   assert.match(migration, /"lowStockThreshold" >= 0/);
   assert.equal((migration.match(/ADD CONSTRAINT/g) ?? []).length, 4);
 });
+
+
+test('admin order management is role-protected, bounded and excludes payment secrets', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const controller = await readFile(new URL('../apps/api/src/admin/admin-orders.controller.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-orders.service.ts', import.meta.url), 'utf8');
+  const module = await readFile(new URL('../apps/api/src/app.module.ts', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../apps/web/src/lib/store-api.ts', import.meta.url), 'utf8');
+  const component = await readFile(new URL('../apps/web/src/components/admin-orders-panel.tsx', import.meta.url), 'utf8');
+  const route = await readFile(new URL('../apps/web/src/app/admin/orders/page.tsx', import.meta.url), 'utf8');
+  assert.match(controller, /@UseGuards\(AccessTokenGuard, RolesGuard\)/);
+  assert.match(controller, /@Roles\('ADMIN'\)/);
+  assert.match(controller, /@Controller\('admin\/orders'\)/);
+  assert.match(service, /take: 100/);
+  assert.match(service, /Invalid order status filter/);
+  assert.doesNotMatch(service, /rawEvent|providerReference/);
+  assert.match(module, /AdminOrdersController/);
+  assert.match(module, /AdminOrdersService/);
+  assert.match(client, /orders: \(status\?: string\) => apiRequest<AdminOrder\[\]>/);
+  assert.match(component, /user\?\.roles\?\.includes\('ADMIN'\)/);
+  assert.match(component, /adminApi\.orders\(status \|\| undefined\)/);
+  assert.match(route, /AdminOrdersPanel/);
+});

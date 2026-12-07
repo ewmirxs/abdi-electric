@@ -22,9 +22,11 @@ import { WishlistService } from './wishlist/wishlist.service';
 import { OrdersController } from './orders/orders.controller';
 import { OrdersService } from './orders/orders.service';
 import { AdminProductsController } from './admin/admin-products.controller';
+import { AdminOrdersController } from './admin/admin-orders.controller';
 import { AdminProductsService } from './admin/admin-products.service';
+import { AdminOrdersService } from './admin/admin-orders.service';
 import { CheckoutController } from './checkout/checkout.controller';
 import { CheckoutService } from './checkout/checkout.service';
 import { UnconfiguredShippingProvider } from './shipping/unconfigured-shipping.provider';
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'] }), ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }])], controllers: [ProductsController, AuthController, HealthController, CartController, GuestCartController, AddressController, WishlistController, OrdersController, AdminProductsController, CheckoutController], providers: [PrismaService, ProductsService, AuthService, AccessTokenGuard, RolesGuard, InventoryService, CartService, AddressService, WishlistService, OrdersService, AdminProductsService, CheckoutService, { provide: 'SHIPPING_PROVIDER', useClass: UnconfiguredShippingProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
+@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'] }), ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }])], controllers: [ProductsController, AuthController, HealthController, CartController, GuestCartController, AddressController, WishlistController, OrdersController, AdminProductsController, AdminOrdersController, CheckoutController], providers: [PrismaService, ProductsService, AuthService, AccessTokenGuard, RolesGuard, InventoryService, CartService, AddressService, WishlistService, OrdersService, AdminProductsService, AdminOrdersService, CheckoutService, { provide: 'SHIPPING_PROVIDER', useClass: UnconfiguredShippingProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
 export class AppModule {}
