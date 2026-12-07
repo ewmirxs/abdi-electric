@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
 
+export const dynamic = 'force-dynamic';
+
 type Product = {
   id: string;
   name: string;
