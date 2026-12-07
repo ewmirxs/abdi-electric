@@ -204,6 +204,42 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   assert.equal(address.status, 201);
   assert.equal(address.data.isDefault, true);
 
+  const concurrentAddresses = await Promise.all([
+    call('/addresses', {
+      method: 'POST', token: customerToken,
+      body: {
+        label: 'CI concurrent A', recipient: 'CI Customer',
+        line1: '2 Concurrent Address Street', city: 'Tehran',
+        postalCode: '1234567891', countryCode: 'IR', isDefault: true,
+      },
+    }),
+    call('/addresses', {
+      method: 'POST', token: customerToken,
+      body: {
+        label: 'CI concurrent B', recipient: 'CI Customer',
+        line1: '3 Concurrent Address Street', city: 'Tehran',
+        postalCode: '1234567892', countryCode: 'IR', isDefault: true,
+      },
+    }),
+  ]);
+  assert.ok(concurrentAddresses.every((result) => result.status === 201));
+  const defaultUpdates = await Promise.all(
+    concurrentAddresses.map((result) => call(`/addresses/${result.data.id}`, {
+      method: 'PATCH', token: customerToken, body: { isDefault: true },
+    })),
+  );
+  assert.ok(defaultUpdates.every((result) => result.status === 200));
+  let addressList = await call('/addresses', { token: customerToken });
+  assert.equal(addressList.status, 200);
+  assert.equal(addressList.data.filter((item) => item.isDefault).length, 1);
+  const currentDefault = addressList.data.find((item) => item.isDefault);
+  const removeDefault = await call(`/addresses/${currentDefault.id}`, {
+    method: 'DELETE', token: customerToken,
+  });
+  assert.equal(removeDefault.status, 200);
+  addressList = await call('/addresses', { token: customerToken });
+  assert.equal(addressList.data.filter((item) => item.isDefault).length, 1);
+
   const preview = await call('/checkout/preview', {
     method: 'POST',
     token: customerToken,
