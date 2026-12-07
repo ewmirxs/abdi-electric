@@ -24,7 +24,7 @@
 |---|---|
 | Storefront | Next.js 15، React 19، Tailwind CSS 4 |
 | API | NestJS 11، TypeScript |
-| Database | PostgreSQL، Prisma 6 |
+| Database | PostgreSQL 17، Prisma 7 با PostgreSQL driver adapter |
 | Cache / Queue foundation | Redis 7 (در حال حاضر اتصال عملیاتی آن در جریان اصلی برنامه استفاده نمی‌شود) |
 | Shared package | TypeScript contracts و محاسبات مشترک |
 | CI | GitHub Actions، Node.js 22 |
