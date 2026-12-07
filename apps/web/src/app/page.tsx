@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
+import { formatStoreMoney } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -160,15 +161,7 @@ const smartHomeFeatures = [
 ];
 
 function money(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount / 100);
-  } catch {
-    return `${new Intl.NumberFormat('fa-IR').format(amount / 100)} ${currency}`;
-  }
+  return formatStoreMoney(amount, currency);
 }
 
 export default async function Home() {
