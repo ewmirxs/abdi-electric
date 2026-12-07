@@ -1,7 +1,17 @@
+import { config } from 'dotenv';
+import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
 
-const prisma = new PrismaClient();
+config({ path: resolve(process.cwd(), '../../.env') });
+config({ path: resolve(process.cwd(), '.env') });
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error('DATABASE_URL must be configured');
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString, max: 2, connectionTimeoutMillis: 5000 }),
+});
 
 const categories = [
   { name: 'Electrical Supplies', slug: 'electrical-supplies' },
