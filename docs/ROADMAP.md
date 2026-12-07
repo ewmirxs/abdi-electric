@@ -11,6 +11,7 @@
 - [x] Implement public catalog listing and product detail API
 - [x] Implement atomic inventory reserve / release / commit service
 - [x] Implement authenticated and guest cart APIs, storefront UI and guest-to-account merge
+- [x] Implement customer-scoped order detail API consumption and storefront detail page
 - [ ] Complete checkout and order workflows
 - [x] Define fail-closed payment and shipping provider contracts
 - [ ] Implement and verify real payment and shipping provider adapters
