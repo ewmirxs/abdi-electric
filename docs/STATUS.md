@@ -8,7 +8,7 @@ Last updated: 2026-12-07
 - Persian is the default document language and the storefront uses RTL direction; account and cart pages are connected to authentication, cart, wishlist, address book, checkout preview and read-only order APIs.
 - Homepage category cards link to filtered catalog views backed by the API category-slug filter.
 - Authenticated and guest cart APIs with persistent carts, add/update/remove/clear operations, quantity validation and calculated currency subtotals. Guest carts use a 30-day HttpOnly cookie with only a SHA-256 token hash stored server-side; guest lines merge transactionally into the customer cart after login or registration. Cart lines do not reserve inventory.
-- Storefront account UI with login, registration, profile, logout, editable customer address book, wishlist and read-only order history. Addresses attached to existing orders are protected from detail changes and deletion.
+- Storefront account UI with login, registration, profile, logout, editable customer address book, wishlist, read-only order history and customer-scoped order detail pages. Addresses attached to existing orders are protected from detail changes and deletion.
 - Storefront cart UI supports guests and signed-in customers, quantity changes, remove/clear actions, per-currency subtotals, advisory stock warnings and product-detail add-to-cart.
 - Checkout preview validates address ownership, published variants, current prices, available inventory, single-currency carts and product shipping weight. It creates no order and reserves no inventory. Shipping-rate requests fail closed until a provider is configured.
 - NestJS REST API bootstrap, version prefix, Swagger, DTO validation, Helmet, normalized CORS origins and global throttling.
