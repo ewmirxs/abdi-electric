@@ -229,7 +229,7 @@ test('checkout rejects unsafe cart arithmetic and malformed shipping provider ra
   assert.match(service, /Number\.isSafeInteger\(lineWeight\)/);
   assert.match(service, /Number\.isSafeInteger\(subtotal\)/);
   assert.match(service, /Array\.isArray\(rates\)/);
-  assert.match(service, /serviceCodes\.has\(rate\.serviceCode\)/);
+  assert.match(service, /serviceCodes\\.has\\(rate\\.serviceCode\\.trim\\(\\)\\)/);
   assert.match(service, /rate\.currency !== context\.currency/);
   assert.match(service, /rate\.estimatedDays < 1/);
   assert.match(service, /BadGatewayException\('Shipping provider returned an invalid or duplicate rate'\)/);
