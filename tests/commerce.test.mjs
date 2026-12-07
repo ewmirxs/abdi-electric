@@ -157,11 +157,11 @@ test('inventory reservation lifecycle is reference-scoped, serialized and idempo
   const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
   const service = await readFile(new URL('../apps/api/src/inventory/inventory.service.ts', import.meta.url), 'utf8');
   const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070006_inventory_idempotency/migration.sql', import.meta.url), 'utf8');
-  assert.match(schema, /idempotencyKey String @unique @default\\(cuid\\(\\)\\)/);
+  assert.match(schema, /idempotencyKey String @unique @default\(cuid\(\)\)/);
   assert.match(service, /FOR UPDATE/);
   assert.match(service, /Matching reservation does not exist/);
   assert.match(service, /Reservation reference has already been used/);
   assert.match(service, /idempotent: true/);
-  assert.match(migration, /UPDATE "InventoryMovement"[\\s\\S]*'legacy:' \\|\\| "id"/);
+  assert.match(migration, /UPDATE "InventoryMovement"[\s\S]*'legacy:' \|\| "id"/);
   assert.match(migration, /CREATE UNIQUE INDEX "InventoryMovement_idempotencyKey_key"/);
 });
