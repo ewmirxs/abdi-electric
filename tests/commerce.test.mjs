@@ -257,3 +257,72 @@ test('shipping adapter responses expose only the documented rate fields', async 
   assert.match(normalized, /amount: rate\.amount/);
   assert.match(normalized, /currency: rate\.currency/);
 });
+
+
+test('production storefront build receives public URLs and API pages render at runtime', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const dockerfile = await readFile(new URL('../apps/web/Dockerfile', import.meta.url), 'utf8');
+  const compose = await readFile(new URL('../compose.production.yaml', import.meta.url), 'utf8');
+  const pages = [
+    '../apps/web/src/app/page.tsx',
+    '../apps/web/src/app/products/page.tsx',
+    '../apps/web/src/app/products/[slug]/page.tsx',
+    '../apps/web/src/app/sitemap.ts',
+  ];
+  assert.match(dockerfile, /ARG NEXT_PUBLIC_API_URL/);
+  assert.match(dockerfile, /ARG NEXT_PUBLIC_SITE_URL/);
+  assert.match(dockerfile, /ENV NEXT_PUBLIC_API_URL=\$NEXT_PUBLIC_API_URL/);
+  assert.match(compose, /NEXT_PUBLIC_API_URL: \$\{NEXT_PUBLIC_API_URL:\?Set NEXT_PUBLIC_API_URL\}/);
+  assert.match(compose, /NEXT_PUBLIC_SITE_URL: \$\{NEXT_PUBLIC_SITE_URL:\?Set NEXT_PUBLIC_SITE_URL\}/);
+  for (const path of pages) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /export const dynamic = 'force-dynamic'/);
+  }
+});
+
+test('reverse proxy trust depth is configured before throttling requests', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const main = await readFile(new URL('../apps/api/src/main.ts', import.meta.url), 'utf8');
+  const compose = await readFile(new URL('../compose.production.yaml', import.meta.url), 'utf8');
+  const nginx = await readFile(new URL('../infra/nginx/default.conf', import.meta.url), 'utf8');
+  assert.match(main, /set\('trust proxy', trustProxyHops\)/);
+  assert.match(compose, /TRUST_PROXY_HOPS: \$\{TRUST_PROXY_HOPS:-1\}/);
+  assert.match(nginx, /proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for/);
+});
+
+test('admin stock adjustments lock inventory before calculating movement deltas', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-products.service.ts', import.meta.url), 'utf8');
+  const lock = service.indexOf('FOR UPDATE');
+  const previous = service.indexOf('const previousQuantity = lockedInventory.quantity');
+  const update = service.indexOf('UPDATE "Inventory"', previous);
+  assert.ok(lock >= 0 && previous > lock && update > previous);
+});
+
+test('admin price DTO cannot exceed PostgreSQL integer storage', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const dto = await readFile(new URL('../apps/api/src/admin/admin-products.dto.ts', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  assert.match(dto, /@Max\(2_147_483_647\)/);
+  assert.match(schema, /price Int\n/);
+});
+
+test('public catalog query parameters have bounded lengths and page range', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const controller = await readFile(new URL('../apps/api/src/products/products.controller.ts', import.meta.url), 'utf8');
+  assert.match(controller, /@MaxLength\(120\) q\?: string/);
+  assert.match(controller, /@MaxLength\(100\) category\?: string/);
+  assert.match(controller, /@Max\(10000\) page = 1/);
+});
+
+test('product image inputs require HTTPS and external product images avoid optimizer host mismatch', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const dto = await readFile(new URL('../apps/api/src/admin/admin-products.dto.ts', import.meta.url), 'utf8');
+  const productPage = await readFile(new URL('../apps/web/src/app/products/[slug]/page.tsx', import.meta.url), 'utf8');
+  const listing = await readFile(new URL('../apps/web/src/app/products/page.tsx', import.meta.url), 'utf8');
+  const wishlist = await readFile(new URL('../apps/web/src/components/wishlist-view.tsx', import.meta.url), 'utf8');
+  assert.match(dto, /protocols: \['https'\]/);
+  assert.match(productPage, /unoptimized/);
+  assert.match(listing, /unoptimized/);
+  assert.match(wishlist, /unoptimized/);
+});
