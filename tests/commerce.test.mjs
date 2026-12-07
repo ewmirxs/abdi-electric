@@ -117,3 +117,14 @@ test('checkout preview validates ownership, stock and shipping weight without cr
   assert.doesNotMatch(service, /order\.create|inventoryService\.reserve/);
   assert.match(provider, /ServiceUnavailableException/);
 });
+
+
+test('customer address book supports editing existing addresses through the protected API', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const component = await readFile(new URL('../apps/web/src/components/address-book.tsx', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/addresses/address.service.ts', import.meta.url), 'utf8');
+  assert.match(component, /function startEdit\(address: CustomerAddress\)/);
+  assert.match(component, /addressApi\.update\(editingId, form\)/);
+  assert.match(component, /ذخیره تغییرات/);
+  assert.match(service, /usedByOrder > 0 && changesAddressDetails/);
+});
