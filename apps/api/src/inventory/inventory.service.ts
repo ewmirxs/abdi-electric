@@ -1,41 +1,124 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
+
+type MovementKind = 'RESERVATION' | 'RELEASE' | 'SALE';
 
 @Injectable()
 export class InventoryService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private validateOperation(quantity: number, reference: string, label: string) {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      throw new RangeError(label + ' quantity must be a positive integer');
+    }
+    if (typeof reference !== 'string' || !reference.trim()) {
+      throw new RangeError('Inventory movement reference is required');
+    }
+    return reference.trim();
+  }
+
+  private key(variantId: string, type: MovementKind, reference: string) {
+    return variantId + ':' + type + ':' + reference;
+  }
+
+  private async lockInventory(tx: Prisma.TransactionClient, variantId: string) {
+    const inventory = await tx.inventory.findUnique({
+      where: { variantId },
+      select: { id: true },
+    });
+    if (!inventory) throw new NotFoundException('Inventory record not found');
+    await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "Inventory" WHERE "id" = ${inventory.id} FOR UPDATE`;
+    return inventory;
+  }
+
+  private async movement(tx: Prisma.TransactionClient, variantId: string, type: MovementKind, reference: string) {
+    return tx.inventoryMovement.findUnique({
+      where: { idempotencyKey: this.key(variantId, type, reference) },
+      select: { quantity: true },
+    });
+  }
+
   async reserve(variantId: string, quantity: number, reference: string) {
-    if (!Number.isSafeInteger(quantity) || quantity < 1) throw new RangeError('Reservation quantity must be a positive integer');
+    const operationRef = this.validateOperation(quantity, reference, 'Reservation');
     return this.prisma.$transaction(async tx => {
-      const rows = await tx.$queryRaw<Array<{ id: string }>>`UPDATE "Inventory" SET "reserved" = "reserved" + ${quantity}, "updatedAt" = NOW() WHERE "variantId" = ${variantId} AND "quantity" - "reserved" >= ${quantity} RETURNING "id"`;
-      if (!rows.length) {
-        const exists = await tx.inventory.findUnique({ where: { variantId }, select: { id: true } });
-        if (!exists) throw new NotFoundException('Inventory record not found');
-        throw new ConflictException('Insufficient available inventory');
+      const inventory = await this.lockInventory(tx, variantId);
+      const existing = await this.movement(tx, variantId, 'RESERVATION', operationRef);
+      const released = await this.movement(tx, variantId, 'RELEASE', operationRef);
+      const committed = await this.movement(tx, variantId, 'SALE', operationRef);
+      if (existing) {
+        if (existing.quantity !== quantity || released || committed) {
+          throw new ConflictException('Reservation reference has already been used');
+        }
+        return { variantId, reserved: quantity, idempotent: true };
       }
-      await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'RESERVATION', quantity, reference } });
-      return { variantId, reserved: quantity };
+      if (released || committed) throw new ConflictException('Reservation reference has already been finalized');
+
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`UPDATE "Inventory" SET "reserved" = "reserved" + ${quantity}, "updatedAt" = NOW() WHERE "id" = ${inventory.id} AND "quantity" - "reserved" >= ${quantity} RETURNING "id"`;
+      if (!rows.length) throw new ConflictException('Insufficient available inventory');
+      await tx.inventoryMovement.create({
+        data: {
+          inventoryId: inventory.id, type: 'RESERVATION', quantity, reference: operationRef,
+          idempotencyKey: this.key(variantId, 'RESERVATION', operationRef),
+        },
+      });
+      return { variantId, reserved: quantity, idempotent: false };
     });
   }
 
   async release(variantId: string, quantity: number, reference: string) {
-    if (!Number.isSafeInteger(quantity) || quantity < 1) throw new RangeError('Release quantity must be a positive integer');
+    const operationRef = this.validateOperation(quantity, reference, 'Release');
     return this.prisma.$transaction(async tx => {
-      const rows = await tx.$queryRaw<Array<{ id: string }>>`UPDATE "Inventory" SET "reserved" = "reserved" - ${quantity}, "updatedAt" = NOW() WHERE "variantId" = ${variantId} AND "reserved" >= ${quantity} RETURNING "id"`;
-      if (!rows.length) throw new ConflictException('Reservation does not exist or has already been released');
-      await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'RELEASE', quantity: -quantity, reference } });
-      return { variantId, released: quantity };
+      const inventory = await this.lockInventory(tx, variantId);
+      const reservation = await this.movement(tx, variantId, 'RESERVATION', operationRef);
+      if (!reservation || reservation.quantity !== quantity) {
+        throw new ConflictException('Matching reservation does not exist');
+      }
+      const released = await this.movement(tx, variantId, 'RELEASE', operationRef);
+      const committed = await this.movement(tx, variantId, 'SALE', operationRef);
+      if (committed) throw new ConflictException('Committed reservation cannot be released');
+      if (released) {
+        if (released.quantity !== -quantity) throw new ConflictException('Release reference has a different quantity');
+        return { variantId, released: quantity, idempotent: true };
+      }
+
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`UPDATE "Inventory" SET "reserved" = "reserved" - ${quantity}, "updatedAt" = NOW() WHERE "id" = ${inventory.id} AND "reserved" >= ${quantity} RETURNING "id"`;
+      if (!rows.length) throw new ConflictException('Reservation cannot be released');
+      await tx.inventoryMovement.create({
+        data: {
+          inventoryId: inventory.id, type: 'RELEASE', quantity: -quantity, reference: operationRef,
+          idempotencyKey: this.key(variantId, 'RELEASE', operationRef),
+        },
+      });
+      return { variantId, released: quantity, idempotent: false };
     });
   }
 
   async commit(variantId: string, quantity: number, reference: string) {
-    if (!Number.isSafeInteger(quantity) || quantity < 1) throw new RangeError('Commit quantity must be a positive integer');
+    const operationRef = this.validateOperation(quantity, reference, 'Commit');
     return this.prisma.$transaction(async tx => {
-      const rows = await tx.$queryRaw<Array<{ id: string }>>`UPDATE "Inventory" SET "quantity" = "quantity" - ${quantity}, "reserved" = "reserved" - ${quantity}, "updatedAt" = NOW() WHERE "variantId" = ${variantId} AND "reserved" >= ${quantity} AND "quantity" >= ${quantity} RETURNING "id"`;
+      const inventory = await this.lockInventory(tx, variantId);
+      const reservation = await this.movement(tx, variantId, 'RESERVATION', operationRef);
+      if (!reservation || reservation.quantity !== quantity) {
+        throw new ConflictException('Matching reservation does not exist');
+      }
+      const released = await this.movement(tx, variantId, 'RELEASE', operationRef);
+      const committed = await this.movement(tx, variantId, 'SALE', operationRef);
+      if (released) throw new ConflictException('Released reservation cannot be committed');
+      if (committed) {
+        if (committed.quantity !== -quantity) throw new ConflictException('Commit reference has a different quantity');
+        return { variantId, committed: quantity, idempotent: true };
+      }
+
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`UPDATE "Inventory" SET "quantity" = "quantity" - ${quantity}, "reserved" = "reserved" - ${quantity}, "updatedAt" = NOW() WHERE "id" = ${inventory.id} AND "reserved" >= ${quantity} AND "quantity" >= ${quantity} RETURNING "id"`;
       if (!rows.length) throw new ConflictException('Reservation cannot be committed');
-      await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'SALE', quantity: -quantity, reference } });
-      return { variantId, committed: quantity };
+      await tx.inventoryMovement.create({
+        data: {
+          inventoryId: inventory.id, type: 'SALE', quantity: -quantity, reference: operationRef,
+          idempotencyKey: this.key(variantId, 'SALE', operationRef),
+        },
+      });
+      return { variantId, committed: quantity, idempotent: false };
     });
   }
 }
