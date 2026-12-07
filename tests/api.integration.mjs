@@ -1,0 +1,206 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const base = process.env.API_BASE_URL ?? 'http://127.0.0.1:4000/api/v1';
+const origin = process.env.TEST_ORIGIN ?? 'http://localhost:3000';
+
+async function call(path, options = {}) {
+  const headers = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  if (options.cookie) headers.Cookie = options.cookie;
+  if (options.origin !== false) headers.Origin = origin;
+
+  const response = await fetch(`${base}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  const raw = await response.text();
+  let data = null;
+  if (raw) {
+    try { data = JSON.parse(raw); } catch { data = raw; }
+  }
+  const cookies = typeof response.headers.getSetCookie === 'function'
+    ? response.headers.getSetCookie()
+    : [response.headers.get('set-cookie') ?? ''];
+  return { status: response.status, data, cookies };
+}
+
+function cookiePair(cookies, name) {
+  const cookie = cookies.find((value) => value.startsWith(`${name}=`));
+  return cookie ? cookie.split(';', 1)[0] : null;
+}
+
+test('customer and admin commerce API flow works against PostgreSQL', async () => {
+  const health = await call('/health/ready');
+  assert.equal(health.status, 200);
+  assert.equal(health.data.status, 'ready');
+
+  const adminLogin = await call('/auth/login', {
+    method: 'POST',
+    body: {
+      email: process.env.ADMIN_EMAIL,
+      password: process.env.ADMIN_PASSWORD,
+    },
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminToken = adminLogin.data.accessToken;
+  assert.ok(adminToken);
+
+  const brands = await call('/admin/products/brands', { token: adminToken });
+  const categories = await call('/admin/products/categories', { token: adminToken });
+  assert.equal(brands.status, 200);
+  assert.equal(categories.status, 200);
+  assert.ok(brands.data.some((brand) => brand.slug === 'abdi-electric'));
+  assert.ok(categories.data.some((category) => category.slug === 'electrical-supplies'));
+
+  const suffix = Date.now().toString();
+  const slug = `ci-integration-${suffix}`;
+  const product = await call('/admin/products', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      name: 'CI Integration Product',
+      slug,
+      description: 'A temporary product used by the automated API integration suite.',
+      brandId: brands.data.find((brand) => brand.slug === 'abdi-electric').id,
+      categoryIds: [categories.data.find((category) => category.slug === 'electrical-supplies').id],
+      variants: [{
+        sku: `CI-${suffix}`,
+        title: 'Standard',
+        attributes: {},
+        price: 12345,
+        currency: 'USD',
+        weightGrams: 500,
+        quantity: 10,
+      }],
+    },
+  });
+  assert.equal(product.status, 201);
+  const productId = product.data.id;
+  const variantId = product.data.variants[0].id;
+
+  const published = await call(`/admin/products/${productId}/publish`, {
+    method: 'POST', token: adminToken,
+  });
+  assert.equal(published.status, 200);
+  assert.equal(published.data.status, 'PUBLISHED');
+
+  const publicProduct = await call(`/products/${slug}`);
+  assert.equal(publicProduct.status, 200);
+  assert.equal(publicProduct.data.variants[0].inventory.available, 10);
+
+  const guest = await call('/cart/guest');
+  assert.equal(guest.status, 200);
+  const guestCookie = cookiePair(guest.cookies, 'abdi_electric_guest_cart');
+  assert.ok(guestCookie);
+  assert.match(guest.cookies.join(';'), /HttpOnly/i);
+  assert.match(guest.cookies.join(';'), /SameSite=Strict/i);
+
+  const guestAdd = await call('/cart/guest/items', {
+    method: 'POST',
+    cookie: guestCookie,
+    body: { variantId, quantity: 2 },
+  });
+  assert.equal(guestAdd.status, 200);
+  assert.equal(guestAdd.data.items[0].quantity, 2);
+
+  const customerEmail = `ci-customer-${suffix}@example.com`;
+  const registration = await call('/auth/register', {
+    method: 'POST',
+    cookie: guestCookie,
+    body: {
+      email: customerEmail,
+      password: 'Customer-Integration-123!',
+      firstName: 'CI',
+      lastName: 'Customer',
+    },
+  });
+  assert.equal(registration.status, 201);
+  const customerToken = registration.data.accessToken;
+  const refreshCookie = cookiePair(registration.cookies, 'abdi_electric_refresh');
+  assert.ok(customerToken);
+  assert.ok(refreshCookie);
+  assert.match(registration.cookies.join(';'), /HttpOnly/i);
+  assert.match(registration.cookies.join(';'), /SameSite=Strict/i);
+
+  const profile = await call('/auth/me', { token: customerToken });
+  assert.equal(profile.status, 200);
+  assert.equal(profile.data.email, customerEmail);
+
+  const customerCart = await call('/cart', { token: customerToken });
+  assert.equal(customerCart.status, 200);
+  assert.equal(customerCart.data.items.length, 1);
+  assert.equal(customerCart.data.items[0].quantity, 2);
+  assert.equal(customerCart.data.items[0].lineTotal, 24690);
+
+  const address = await call('/addresses', {
+    method: 'POST',
+    token: customerToken,
+    body: {
+      label: 'CI test',
+      recipient: 'CI Customer',
+      line1: '1 Integration Test Street',
+      city: 'Tehran',
+      postalCode: '1234567890',
+      countryCode: 'IR',
+      phone: '+989120000000',
+    },
+  });
+  assert.equal(address.status, 201);
+  assert.equal(address.data.isDefault, true);
+
+  const preview = await call('/checkout/preview', {
+    method: 'POST',
+    token: customerToken,
+    body: { addressId: address.data.id },
+  });
+  assert.equal(preview.status, 201);
+  assert.equal(preview.data.subtotal, 24690);
+  assert.equal(preview.data.totalWeightGrams, 1000);
+  assert.equal(preview.data.orderCanBePlaced, false);
+
+  const shipping = await call('/checkout/shipping-rates', {
+    method: 'POST',
+    token: customerToken,
+    body: { addressId: address.data.id },
+  });
+  assert.equal(shipping.status, 503);
+
+  const saved = await call(`/wishlist/${productId}`, {
+    method: 'POST', token: customerToken,
+  });
+  assert.equal(saved.status, 201);
+  const wishlist = await call('/wishlist', { token: customerToken });
+  assert.equal(wishlist.status, 200);
+  assert.ok(wishlist.data.some((item) => item.productId === productId));
+
+  const forbidden = await call('/admin/orders', { token: customerToken });
+  assert.equal(forbidden.status, 403);
+  const adminOrders = await call('/admin/orders', { token: adminToken });
+  assert.equal(adminOrders.status, 200);
+  assert.deepEqual(adminOrders.data, []);
+
+  const rotated = await call('/auth/refresh', {
+    method: 'POST', cookie: refreshCookie,
+  });
+  assert.equal(rotated.status, 200);
+  const rotatedCookie = cookiePair(rotated.cookies, 'abdi_electric_refresh');
+  assert.ok(rotatedCookie);
+
+  const replayed = await call('/auth/refresh', {
+    method: 'POST', cookie: refreshCookie,
+  });
+  assert.equal(replayed.status, 401);
+
+  const logout = await call('/auth/logout', {
+    method: 'POST', cookie: rotatedCookie,
+  });
+  assert.equal(logout.status, 200);
+
+  const afterLogout = await call('/auth/refresh', {
+    method: 'POST', cookie: rotatedCookie,
+  });
+  assert.equal(afterLogout.status, 401);
+});
