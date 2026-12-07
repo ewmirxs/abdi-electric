@@ -219,3 +219,19 @@ test('admin order detail endpoint returns fulfillment details without payment se
   assert.match(component, /expandedOrder\.items\.map/);
   assert.match(component, /expandedOrder\.shippingAddress/);
 });
+
+test('checkout rejects unsafe cart arithmetic and malformed shipping provider rates', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const service = await readFile(new URL('../apps/api/src/checkout/checkout.service.ts', import.meta.url), 'utf8');
+  assert.match(service, /Number\.isSafeInteger\(variant\.price\)/);
+  assert.match(service, /variant\.price < 0/);
+  assert.match(service, /Number\.isSafeInteger\(lineTotal\)/);
+  assert.match(service, /Number\.isSafeInteger\(lineWeight\)/);
+  assert.match(service, /Number\.isSafeInteger\(subtotal\)/);
+  assert.match(service, /Array\.isArray\(rates\)/);
+  assert.match(service, /serviceCodes\.has\(rate\.serviceCode\)/);
+  assert.match(service, /rate\.currency !== context\.currency/);
+  assert.match(service, /rate\.estimatedDays < 1/);
+  assert.match(service, /BadGatewayException\('Shipping provider returned an invalid or duplicate rate'\)/);
+  assert.doesNotMatch(service, /order\.create|inventoryService\.reserve/);
+});
