@@ -24,6 +24,9 @@ jobs:
       JWT_ACCESS_SECRET: ci-only-secret-key-at-least-32-characters-long
       CORS_ORIGINS: http://localhost:3000
       NODE_ENV: test
+      API_PORT: 4000
+      ADMIN_EMAIL: ci-admin@example.com
+      ADMIN_PASSWORD: ci-only-admin-password-123!
     services:
       postgres:
         image: postgres:17-alpine
@@ -67,3 +70,26 @@ jobs:
 
       - name: Build API and storefront
         run: npm run build
+
+      - name: Start API for integration tests
+        run: |
+          npm run start --workspace @commerce/api > /tmp/abdi-api.log 2>&1 &
+          echo $! > /tmp/abdi-api.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4000/api/v1/health/ready > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/abdi-api.log
+          exit 1
+
+      - name: Run PostgreSQL-backed API integration tests
+        run: node --test tests/api.integration.mjs
+
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/abdi-api.pid ]; then
+            kill "$(cat /tmp/abdi-api.pid)" || true
+          fi
