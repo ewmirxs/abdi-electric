@@ -344,6 +344,14 @@ export type AdminOrder = {
   shipments: { id: string; provider: string; trackingNumber: string | null; trackingUrl: string | null; status: string; shippedAt: string | null; deliveredAt: string | null }[];
 };
 
+export type AdminOrderDetail = Omit<AdminOrder, '_count'> & {
+  items: { id: string; sku: string; title: string; quantity: number; unitPrice: number; total: number }[];
+  shippingAddress: {
+    recipient: string; line1: string; line2: string | null; city: string; region: string | null;
+    postalCode: string; countryCode: string; phone: string | null;
+  } | null;
+};
+
 export type AdminCategory = { id: string; name: string; slug: string };
 export type AdminBrand = { id: string; name: string };
 export type AdminProduct = {
@@ -363,6 +371,7 @@ export type AdminProductInput = {
 };
 export const adminApi = {
   orders: (status?: string) => apiRequest<AdminOrder[]>('/admin/orders' + (status ? '?status=' + encodeURIComponent(status) : '')),
+  order: (number: string) => apiRequest<AdminOrderDetail>('/admin/orders/' + encodeURIComponent(number)),
   categories: () => apiRequest<AdminCategory[]>('/admin/products/categories'),
   brands: () => apiRequest<AdminBrand[]>('/admin/products/brands'),
   list: () => apiRequest<AdminProduct[]>('/admin/products'),
