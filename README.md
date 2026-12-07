@@ -179,14 +179,16 @@ Base URL: `/api/v1`
 | متغیر | کاربرد |
 |---|---|
 | `NODE_ENV` | محیط اجرا |
-| `WEB_PORT` / `API_PORT` | پورت وب و API |
+| `PORT` / `API_PORT` | پورت وب و API |
 | `NEXT_PUBLIC_API_URL` | نشانی API از سمت مرورگر |
 | `API_INTERNAL_URL` | نشانی داخلی API برای رندر سمت سرور |
 | `NEXT_PUBLIC_SITE_URL` | نشانی عمومی وب‌سایت |
 | `DATABASE_URL` | اتصال PostgreSQL |
+| `DATABASE_POOL_MAX` | سقف اتصال‌های PostgreSQL در هر پردازهٔ API |
 | `JWT_ACCESS_SECRET` | کلید امضای Access Token؛ حداقل ۳۲ بایت تصادفی |
 | `CORS_ORIGINS` | فهرست Originهای مجاز، جداشده با کاما |
 | `TRUST_PROXY_HOPS` | تعداد پراکسی‌های معتمد جلوی API؛ در Compose تولیدی برای Nginx برابر ۱ است |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | اعتبارنامهٔ Seed یک‌بارهٔ مدیر؛ فقط در فایل محیطی خصوصی Production |
 
 فهرست کامل و مقادیر نمونه در [.env.example](.env.example) قرار دارد. فایل واقعی `.env` و رمزهای تولیدی را هرگز Commit نکنید.
 
@@ -205,13 +207,13 @@ Base URL: `/api/v1`
 
 GitHub Actions برای Pull Requestهای مقصد `main` و Push به `main` این مراحل را اجرا می‌کند:
 
-1. نصب وابستگی‌ها با Node.js 22 و اجرای `npm audit --audit-level=high`
+1. نصب وابستگی‌ها با Node.js 22 و اجرای `npm audit --audit-level=moderate`
 2. تولید Prisma Client، اعمال migrationها و اجرای Seed پایه
 3. اجرای تست‌های مخزن با `npm test` و بررسی TypeScript با `npm run lint`
 4. Build بستهٔ shared، API و storefront با `npm run build`
-5. اجرای API روی PostgreSQL آزمایشی و تست یکپارچهٔ واقعی مسیرهای احراز هویت، سبد مهمان، ادغام سبد، کاتالوگ، نشانی، Checkout، علاقه‌مندی‌ها، RBAC و رزرو هم‌زمان موجودی
+5. اعتبارسنجی Compose تولیدی و ساخت Docker imageهای API و Storefront؛ سپس اجرای API روی PostgreSQL آزمایشی و تست یکپارچهٔ واقعی احراز هویت، ثبت‌نام هم‌زمان، سبد مهمان و ادغام آن، کاتالوگ، انتخاب هم‌زمان نشانی پیش‌فرض، Checkout، علاقه‌مندی‌ها، RBAC، چرخش Refresh و رزرو هم‌زمان موجودی
 
-وضعیت اجرای آخر را در بخش Actions مخزن ببینید. موفقیت CI جایگزین تست یکپارچه با PostgreSQL، آزمون مرورگر، بررسی امنیتی یا تست پذیرش پیش از انتشار نیست.
+وضعیت اجرای آخر را در بخش Actions مخزن ببینید. در CI فعلی، تست‌های یکپارچهٔ PostgreSQL و ساخت Docker اجرا می‌شوند. موفقیت آن‌ها جایگزین Playwright مرورگر، SAST/DAST، آزمون بار یا تست پذیرش روی Staging نیست. Lockfile تولیدشده فعلاً به‌صورت Artifact ذخیره می‌شود و هنوز در مخزن Commit نشده؛ پیش از انتشار باید آن را در ریشهٔ مخزن قرار داد و نصب‌ها را به `npm ci` تغییر داد.
 
 ## نقشهٔ راه کوتاه
 
