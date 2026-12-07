@@ -414,3 +414,17 @@ test('storefront money formatting uses currency-specific minor-unit precision', 
     assert.doesNotMatch(source, /amount\s*\/\s*100/);
   }
 });
+
+
+test('database, admin form and storefront share the IRT default currency convention', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../apps/api/prisma/migrations/202612080001_variant_currency_default_irt/migration.sql', import.meta.url), 'utf8');
+  const dto = await readFile(new URL('../apps/api/src/admin/admin-products.dto.ts', import.meta.url), 'utf8');
+  const form = await readFile(new URL('../apps/web/src/components/admin-catalog-panel.tsx', import.meta.url), 'utf8');
+  assert.match(schema, /currency String @default\("IRT"\)/);
+  assert.match(migration, /ALTER COLUMN "currency" SET DEFAULT 'IRT'/);
+  assert.match(dto, /currency = 'IRT'/);
+  assert.match(form, /currency: 'IRT'/);
+  assert.match(form, /قیمت \(واحد خرد ارز\)/);
+});
