@@ -55,10 +55,10 @@ cp .env.example .env
 ### ۲. اجرای سرویس‌های زیرساختی
 
 ```bash
-docker compose -f compose.yaml up -d postgres redis
+docker compose -f compose.yaml up -d postgres
 ```
 
-PostgreSQL روی پورت `5432` و Redis روی پورت `6379` در دسترس قرار می‌گیرند. داده‌ها در volumeهای Docker نگهداری می‌شوند.
+PostgreSQL روی پورت `5432` در دسترس قرار می‌گیرد. سرویس Redis در Compose توسعه موجود است، اما هنوز در مسیر اجرایی برنامه استفاده نمی‌شود. داده‌ها در volumeهای Docker نگهداری می‌شوند.
 
 ### ۳. نصب وابستگی‌ها
 
@@ -184,13 +184,9 @@ Base URL: `/api/v1`
 | `API_INTERNAL_URL` | نشانی داخلی API برای رندر سمت سرور |
 | `NEXT_PUBLIC_SITE_URL` | نشانی عمومی وب‌سایت |
 | `DATABASE_URL` | اتصال PostgreSQL |
-| `REDIS_URL` | نشانی Redis |
 | `JWT_ACCESS_SECRET` | کلید امضای Access Token؛ حداقل ۳۲ بایت تصادفی |
 | `CORS_ORIGINS` | فهرست Originهای مجاز، جداشده با کاما |
 | `TRUST_PROXY_HOPS` | تعداد پراکسی‌های معتمد جلوی API؛ در Compose تولیدی برای Nginx برابر ۱ است |
-| `STORE_NAME` | نام فروشگاه |
-| `STORE_DEFAULT_LOCALE` | زبان پیش‌فرض؛ مقدار فعلی `fa` |
-| `STORE_DEFAULT_CURRENCY` | واحد پول پیش‌فرض؛ مقدار فعلی `IRT` |
 
 فهرست کامل و مقادیر نمونه در [.env.example](.env.example) قرار دارد. فایل واقعی `.env` و رمزهای تولیدی را هرگز Commit نکنید.
 
