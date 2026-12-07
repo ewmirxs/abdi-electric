@@ -34,12 +34,12 @@ export class GuestCartController {
   }
 
   private async tokenHash(req: Request, res: Response) {
+    this.assertOrigin(req);
     let token = this.readToken(req);
     if (!token) token = randomBytes(32).toString('base64url');
     const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
     res.append('Set-Cookie',
       `${COOKIE_NAME}=${token}; HttpOnly; SameSite=Strict; Path=/api/v1; Max-Age=${COOKIE_MAX_AGE}${secure}`);
-    this.assertOrigin(req);
     return createHash('sha256').update(token).digest('hex');
   }
 
