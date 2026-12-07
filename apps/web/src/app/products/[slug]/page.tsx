@@ -138,6 +138,7 @@ export default async function ProductPage({
                   src={image.url}
                   alt={image.alt}
                   fill
+                  unoptimized
                   sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"
                 />
