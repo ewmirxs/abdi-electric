@@ -1,5 +1,7 @@
 FROM node:22-alpine AS build
 WORKDIR /app
+ARG DATABASE_URL=postgresql://commerce:build-only@127.0.0.1:5432/commerce?schema=public
+ENV DATABASE_URL=$DATABASE_URL
 RUN apk add --no-cache python3 make g++
 COPY package.json ./
 COPY apps/api/package.json ./apps/api/package.json
