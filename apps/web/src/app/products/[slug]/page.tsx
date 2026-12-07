@@ -6,7 +6,7 @@ import { AddToCartButton } from '@/components/add-to-cart-button';
 import { WishlistButton } from '@/components/wishlist-button';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
-import { formatMoneyDecimal, formatStoreMoney } from '@/lib/money';
+import { formatMoneyDecimal, formatStoreMoney, isIntlCurrencyCode } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -89,7 +89,7 @@ export default async function ProductPage({
     brand: product.brand?.name
       ? { '@type': 'Brand', name: product.brand.name }
       : undefined,
-    offers: variant
+    offers: variant && isIntlCurrencyCode(variant.currency)
       ? {
           '@type': 'Offer',
           price: formatMoneyDecimal(variant.price, variant.currency),
