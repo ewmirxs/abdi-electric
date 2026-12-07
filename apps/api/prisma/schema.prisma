@@ -208,6 +208,7 @@ model InventoryMovement {
   type InventoryMovementType
   quantity Int
   reference String?
+  idempotencyKey String @unique @default(cuid())
   note String?
   createdAt DateTime @default(now())
   inventory Inventory @relation(fields:[inventoryId], references:[id], onDelete:Cascade)
