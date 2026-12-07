@@ -6,6 +6,7 @@ import { AddToCartButton } from '@/components/add-to-cart-button';
 import { WishlistButton } from '@/components/wishlist-button';
 import { StoreHeader } from '@/components/store-header';
 import { StoreFooter } from '@/components/store-footer';
+import { formatMoneyDecimal, formatStoreMoney } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,15 +41,7 @@ async function getProduct(slug: string): Promise<Product | null> {
 }
 
 function formatPrice(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount / 100);
-  } catch {
-    return `${new Intl.NumberFormat('fa-IR').format(amount / 100)} ${currency}`;
-  }
+  return formatStoreMoney(amount, currency);
 }
 
 export async function generateMetadata({
@@ -99,7 +92,7 @@ export default async function ProductPage({
     offers: variant
       ? {
           '@type': 'Offer',
-          price: (variant.price / 100).toFixed(2),
+          price: formatMoneyDecimal(variant.price, variant.currency),
           priceCurrency: variant.currency,
           availability:
             available === undefined || available === null
