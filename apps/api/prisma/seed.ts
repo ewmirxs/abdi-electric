@@ -69,12 +69,22 @@ async function main() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) throw new Error('ADMIN_EMAIL must be a valid email address.');
     if (adminPassword.length < 12) throw new Error('ADMIN_PASSWORD must contain at least 12 characters.');
     const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'ADMIN' } });
-    let admin = await prisma.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
-    if (!admin) {
-      const passwordHash = await argon2.hash(adminPassword, {
-        type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1,
-      });
-      admin = await prisma.user.create({
+    const existingAdmin = await prisma.user.findUnique({
+      where: { email: adminEmail },
+      select: {
+        id: true,
+        roles: { select: { role: { select: { name: true } } } },
+      },
+    });
+    if (existingAdmin && !existingAdmin.roles.some(({ role }) => role.name === 'ADMIN')) {
+      throw new Error('ADMIN_EMAIL belongs to a non-admin account. Use a dedicated administrator email.');
+    }
+
+    const passwordHash = await argon2.hash(adminPassword, {
+      type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1,
+    });
+    if (!existingAdmin) {
+      await prisma.user.create({
         data: {
           email: adminEmail,
           passwordHash,
@@ -82,14 +92,18 @@ async function main() {
           lastName: process.env.ADMIN_LAST_NAME?.trim() || 'Administrator',
           roles: { create: { roleId: adminRole.id } },
         },
-        select: { id: true },
       });
     } else {
-      await prisma.userRole.upsert({
-        where: { userId_roleId: { userId: admin.id, roleId: adminRole.id } },
-        update: {},
-        create: { userId: admin.id, roleId: adminRole.id },
-      });
+      await prisma.$transaction([
+        prisma.user.update({
+          where: { id: existingAdmin.id },
+          data: { passwordHash, status: 'ACTIVE' },
+        }),
+        prisma.session.updateMany({
+          where: { userId: existingAdmin.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+      ]);
     }
     console.log(`Bootstrapped administrator account: ${adminEmail}`);
   }
