@@ -82,10 +82,11 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   const variantId = product.data.variants[0].id;
 
   const { PrismaClient } = await import('@prisma/client');
+  const { PrismaPg } = await import('@prisma/adapter-pg');
   const inventoryModule = await import('../apps/api/dist/inventory/inventory.service.js');
   const InventoryService = inventoryModule.InventoryService;
   assert.ok(InventoryService);
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
     const inventory = new InventoryService(prisma);
     const committedReference = `integration-commit-${suffix}`;
