@@ -6,13 +6,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Heart, Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { getErrorMessage, wishlistApi, type WishlistEntry } from '@/lib/store-api';
+import { formatStoreMoney } from '@/lib/money';
 
 function formatPrice(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount / 100);
-  } catch {
-    return new Intl.NumberFormat('fa-IR').format(amount / 100) + ' ' + currency;
-  }
+  return formatStoreMoney(amount, currency);
 }
 
 export function WishlistView() {
