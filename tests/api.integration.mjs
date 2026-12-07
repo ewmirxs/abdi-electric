@@ -52,7 +52,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   const categories = await call('/admin/products/categories', { token: adminToken });
   assert.equal(brands.status, 200);
   assert.equal(categories.status, 200);
-  assert.ok(brands.data.some((brand) => brand.slug === 'abdi-electric'));
+  assert.ok(brands.data.some((brand) => brand.name === 'ABDI ELECTRIC'));
   assert.ok(categories.data.some((category) => category.slug === 'electrical-supplies'));
 
   const suffix = Date.now().toString();
