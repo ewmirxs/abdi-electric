@@ -135,6 +135,11 @@ export class CheckoutService {
       serviceCodes.add(rate.serviceCode.trim());
     }
 
-    const normalizedRates = (rates as ShippingRate[]).map((rate) => ({\n      ...rate, serviceCode: rate.serviceCode.trim(), serviceName: rate.serviceName.trim(),\n    }));\n    return { rates: normalizedRates, currency: context.currency, totalWeightGrams: context.totalWeightGrams };
+    const normalizedRates = (rates as ShippingRate[]).map((rate) => ({
+      ...rate,
+      serviceCode: rate.serviceCode.trim(),
+      serviceName: rate.serviceName.trim(),
+    }));
+    return { rates: normalizedRates, currency: context.currency, totalWeightGrams: context.totalWeightGrams };
   }
 }
