@@ -23,7 +23,8 @@ Last updated: 2026-12-07
 - Integer-minor-unit money helpers and validation tests.
 - Payment and shipping adapter contracts; unconfigured providers fail closed.
 - Development and production Compose definitions, app Dockerfiles, Nginx reverse-proxy configuration and operational docs.
-- Role-protected admin order queue with status filtering, a bounded recent-order list, totals and item counts, plus safe payment/shipment summaries; provider references and raw webhook payloads are excluded. The surface is intentionally read-only until transactional order/payment/shipping workflows are complete.\n- Admin catalog UI and role-protected product/inventory APIs support product creation, draft/publish workflow, stock adjustments, inventory movements and audit logging.
+- Role-protected admin order queue with status filtering, a bounded recent-order list, totals and item counts, plus safe payment/shipment summaries; provider references and raw webhook payloads are excluded. The surface is intentionally read-only until transactional order/payment/shipping workflows are complete.
+- Admin catalog UI and role-protected product/inventory APIs support product creation, draft/publish workflow, stock adjustments, inventory movements and audit logging.
 
 ## Verification
 
