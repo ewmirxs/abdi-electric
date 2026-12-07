@@ -29,3 +29,12 @@ export function formatStoreMoney(amountMinor: number, currency: string, locale =
 export function formatMoneyDecimal(amountMinor: number, currency: string): string {
   return majorCurrencyAmount(amountMinor, currency).toFixed(currencyFractionDigits(currency));
 }
+
+export function isIntlCurrencyCode(currency: string): boolean {
+  try {
+    new Intl.NumberFormat('en-US', { style: 'currency', currency });
+    return true;
+  } catch {
+    return false;
+  }
+}
