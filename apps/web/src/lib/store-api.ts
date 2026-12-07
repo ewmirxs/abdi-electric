@@ -339,7 +339,7 @@ export type AdminOrder = {
   taxTotal: number;
   grandTotal: number;
   createdAt: string;
-  itemCount: number;
+  _count: { items: number };
   payments: { id: string; provider: string; status: string; amount: number; currency: string; createdAt: string }[];
   shipments: { id: string; provider: string; trackingNumber: string | null; trackingUrl: string | null; status: string; shippedAt: string | null; deliveredAt: string | null }[];
 };
