@@ -324,7 +324,7 @@ export type CustomerOrder = {
 };
 export const ordersApi = {
   list: (signal?: AbortSignal) => apiRequest<CustomerOrder[]>('/orders', { signal }),
-  get: (number: string) => apiRequest<CustomerOrder>('/orders/' + encodeURIComponent(number)),
+  get: (number: string, signal?: AbortSignal) => apiRequest<CustomerOrder>('/orders/' + encodeURIComponent(number), { signal }),
 };
 
 export type AdminCategory = { id: string; name: string; slug: string };
