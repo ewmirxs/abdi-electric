@@ -28,6 +28,8 @@
       "deepmerge-ts": "^8.0.2",
       "effect": "^3.22.1"
     },
-    "postcss": "^8.5.23"
+    "postcss": "^8.5.23",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8"
   }
 }
