@@ -12,7 +12,8 @@
 - [x] Implement atomic inventory reserve / release / commit service with serialized, idempotent movement references
 - [x] Implement authenticated and guest cart APIs, storefront UI and guest-to-account merge
 - [x] Implement customer-scoped order detail API consumption and storefront detail page
-- [ ] Complete checkout and order workflows, including immutable address snapshot and expiring inventory reservations
+- [x] Define transactional order lifecycle, idempotency, immutable snapshots, payment webhook, and reservation-expiry design (`docs/ORDER_LIFECYCLE.md`)
+- [ ] Implement checkout/order creation, immutable address snapshots, durable expiring inventory reservations, and safe payment state transitions
 - [x] Define fail-closed payment and shipping provider contracts
 - [ ] Implement and verify real payment and shipping provider adapters
 - [ ] Complete admin management and reporting surfaces
