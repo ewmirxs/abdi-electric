@@ -19,6 +19,6 @@
 - [x] Add PostgreSQL-backed API integration tests for authentication, cart merge, catalog, addresses, checkout preview, wishlist, RBAC, refresh rotation and concurrent inventory
 - [ ] Add Playwright end-to-end suites
 - [x] Run npm dependency audit with moderate severity threshold
-- [ ] Commit generated package-lock.json and switch CI/Docker installs to npm ci
+- [x] Commit generated package-lock.json and switch CI/Docker installs to npm ci
 - [ ] Run SAST/DAST, accessibility and performance audits
 - [ ] Deploy to a real staging environment and verify backups/restore
