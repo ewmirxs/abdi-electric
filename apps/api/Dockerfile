@@ -4,10 +4,11 @@ ARG DATABASE_URL=postgresql://commerce:build-only@127.0.0.1:5432/commerce?schema
 ENV DATABASE_URL=$DATABASE_URL
 RUN apk add --no-cache python3 make g++
 COPY package.json ./
+COPY package-lock.json ./
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/web/package.json ./apps/web/package.json
 COPY packages/shared/package.json ./packages/shared/package.json
-RUN npm install
+RUN npm ci
 COPY apps/api ./apps/api
 COPY packages/shared ./packages/shared
 RUN npm run db:generate --workspace @commerce/api
