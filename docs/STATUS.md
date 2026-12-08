@@ -29,6 +29,8 @@ Last updated: 2026-12-08
 - Role-protected admin order queue with status filtering, a bounded recent-order list, totals and item counts, plus safe payment/shipment summaries; provider references and raw webhook payloads are excluded. The surface is intentionally read-only until transactional order/payment/shipping workflows are complete.
 - Admin catalog UI and role-protected product/inventory APIs support product creation, draft/publish workflow, stock adjustments, inventory movements and audit logging.
 
+- A detailed, non-executable order lifecycle design is documented in `docs/ORDER_LIFECYCLE.md`; it specifies idempotent order creation, transactional stock reservation, immutable snapshots, payment webhook verification, and durable reservation expiry. These workflows remain unimplemented.
+
 ## Verification
 
 - GitHub Actions CI run `47936450730` on commit `d306d6e1a6decef8ee38250dffae66cdc3c8b56c` completed successfully: `npm audit --audit-level=moderate`, Prisma 7 client generation, PostgreSQL 17 migrations, seed, 35 repository tests, API/storefront TypeScript checks and production builds, production Compose validation, both Docker image builds, API startup and PostgreSQL-backed API integration tests all passed.
