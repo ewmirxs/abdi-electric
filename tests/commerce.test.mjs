@@ -216,7 +216,9 @@ test('admin order detail endpoint returns fulfillment details without payment se
   assert.match(client, /order: \(number: string\) => apiRequest<AdminOrderDetail>/);
   assert.match(component, /adminApi\.order\(number\)/);
   assert.match(component, /expandedOrder\.items\.map/);
-  assert.match(component, /expandedOrder\.shippingAddress/);
+  assert.match(service, /shippingAddressSnapshot: true/);
+  assert.match(component, /shippingAddressSnapshot/);
+  assert.match(component, /expandedAddress/);
 });
 
 test('checkout rejects unsafe cart arithmetic and malformed shipping provider rates', async () => {
