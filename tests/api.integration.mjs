@@ -10,6 +10,7 @@ async function call(path, options = {}) {
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (options.cookie) headers.Cookie = options.cookie;
+  if (options.signature) headers['x-payment-signature'] = options.signature;
   if (options.origin !== false) headers.Origin = origin;
 
   const response = await fetch(`${base}${path}`, {
@@ -386,6 +387,11 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     body: { addressId: address.data.id },
   });
   assert.equal(shipping.status, 503);
+
+  const unconfiguredWebhook = await call('/payments/webhook', {
+    method: 'POST', body: { event: 'ci-test' }, signature: 'ci-test-signature',
+  });
+  assert.equal(unconfiguredWebhook.status, 503);
 
   const placementAttempt = await call('/checkout/orders', {
     method: 'POST',
