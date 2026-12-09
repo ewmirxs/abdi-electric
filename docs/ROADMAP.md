@@ -18,7 +18,8 @@
 - [x] Implement signed webhook verification, event deduplication, transactional payment transitions and late-success review handling
 - [x] Implement leased reservation-expiry worker with provider reconciliation/cancellation and restart recovery
 - [ ] Implement and verify real payment and shipping provider adapters
-- [ ] Complete admin management and reporting surfaces
+- [x] Implement audited admin order fulfillment transitions (PAID → PROCESSING → SHIPPED → DELIVERED)
+- [ ] Complete remaining admin management and reporting surfaces
 - [x] Add PostgreSQL-backed API integration tests for authentication, cart merge, catalog, addresses, checkout fail-closed behavior, webhook success/failure/refund/replay, reservation expiry/reconciliation, wishlist, RBAC, refresh rotation and concurrent inventory
 - [x] Define Playwright journeys, API test matrix and production release gates (`docs/TESTING_AND_RELEASE.md`)
 - [ ] Implement and run Playwright end-to-end suites
