@@ -12,12 +12,14 @@
 - [x] Implement atomic inventory reserve / release / commit service with serialized, idempotent movement references
 - [x] Implement authenticated and guest cart APIs, storefront UI and guest-to-account merge
 - [x] Implement customer-scoped order detail API consumption and storefront detail page
-- [ ] Complete checkout and order workflows, including immutable address snapshot and expiring inventory reservations (schema groundwork added; application lifecycle remains unimplemented)
+- [x] Define transactional order lifecycle, idempotency, immutable snapshots, payment webhook and reservation-expiry design (`docs/ORDER_LIFECYCLE.md`)
+- [ ] Implement checkout/order creation, immutable address snapshots, durable expiring inventory reservations and safe payment state transitions (schema groundwork only; application lifecycle remains unimplemented)
 - [x] Define fail-closed payment and shipping provider contracts
 - [ ] Implement and verify real payment and shipping provider adapters
 - [ ] Complete admin management and reporting surfaces
 - [x] Add PostgreSQL-backed API integration tests for authentication, cart merge, catalog, addresses, checkout preview, wishlist, RBAC, refresh rotation and concurrent inventory
-- [ ] Add Playwright end-to-end suites
+- [x] Define Playwright journeys, API test matrix and production release gates (`docs/TESTING_AND_RELEASE.md`)
+- [ ] Implement and run Playwright end-to-end suites
 - [x] Run npm dependency audit with moderate severity threshold
 - [x] Commit generated package-lock.json and switch CI/Docker installs to npm ci
 - [ ] Run SAST/DAST, accessibility and performance audits
