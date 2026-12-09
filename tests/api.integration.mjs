@@ -551,6 +551,38 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     const afterLateFailure = await webhookPrisma.order.findUnique({ where: { id: successOrder.id } });
     assert.equal(afterLateFailure.status, 'PAID');
 
+    const beginFulfillment = await call(`/admin/orders/${successOrder.number}/status`, {
+      method: 'PATCH', token: adminToken, body: { status: 'PROCESSING' },
+    });
+    assert.equal(beginFulfillment.status, 200);
+    const shipWithoutTracking = await call(`/admin/orders/${successOrder.number}/status`, {
+      method: 'PATCH', token: adminToken, body: { status: 'SHIPPED' },
+    });
+    assert.equal(shipWithoutTracking.status, 400);
+    const shipWithUnsafeUrl = await call(`/admin/orders/${successOrder.number}/status`, {
+      method: 'PATCH', token: adminToken,
+      body: { status: 'SHIPPED', carrier: 'CI Carrier', trackingNumber: 'CI-TRACK-1', trackingUrl: 'http://tracking.invalid/1' },
+    });
+    assert.equal(shipWithUnsafeUrl.status, 400);
+    const shipped = await call(`/admin/orders/${successOrder.number}/status`, {
+      method: 'PATCH', token: adminToken,
+      body: { status: 'SHIPPED', carrier: 'CI Carrier', trackingNumber: 'CI-TRACK-1', trackingUrl: 'https://tracking.invalid/1' },
+    });
+    assert.equal(shipped.status, 200);
+    const delivered = await call(`/admin/orders/${successOrder.number}/status`, {
+      method: 'PATCH', token: adminToken, body: { status: 'DELIVERED' },
+    });
+    assert.equal(delivered.status, 200);
+    const invalidFulfillmentTransition = await call(`/admin/orders/${successOrder.number}/status`, {
+      method: 'PATCH', token: adminToken, body: { status: 'PROCESSING' },
+    });
+    assert.equal(invalidFulfillmentTransition.status, 409);
+    const fulfilledOrder = await webhookPrisma.order.findUnique({ where: { id: successOrder.id } });
+    assert.equal(fulfilledOrder.status, 'DELIVERED');
+    const deliveredShipment = await webhookPrisma.shipment.findFirst({ where: { orderId: successOrder.id } });
+    assert.equal(deliveredShipment.status, 'DELIVERED');
+    assert.ok(deliveredShipment.deliveredAt);
+
     const failedReference = `ci-failed-payment-${suffix}`;
     const failedOrder = await webhookPrisma.order.create({
       data: {
