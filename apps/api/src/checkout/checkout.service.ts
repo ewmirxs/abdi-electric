@@ -163,6 +163,7 @@ export class CheckoutService {
       currency: string;
     },
     shippingServiceCode: string,
+    shippingServiceName: string,
     shippingAmount: number,
   ) {
     const payload = {
@@ -175,6 +176,7 @@ export class CheckoutService {
       subtotal: context.subtotal,
       currency: context.currency,
       shippingServiceCode,
+      shippingServiceName,
       shippingAmount,
     };
     return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
@@ -185,10 +187,11 @@ export class CheckoutService {
       process.env.CHECKOUT_ORDER_PLACEMENT_ENABLED === 'true' &&
       process.env.PAYMENT_WEBHOOKS_ENABLED === 'true' &&
       process.env.ORDER_RESERVATION_EXPIRY_ENABLED === 'true' &&
-      process.env.CURRENCY_POLICY_APPROVED === 'true';
+      process.env.CURRENCY_POLICY_APPROVED === 'true' &&
+      process.env.TAX_POLICY_APPROVED === 'true';
     if (!enabled) {
       throw new ServiceUnavailableException(
-        'Order placement is disabled until payment webhooks, durable reservation expiry and the store currency policy are approved and enabled.',
+        'Order placement is disabled until payment webhooks, durable reservation expiry, currency and tax policies are approved and enabled.',
       );
     }
     if (this.payment.name === 'unconfigured' || this.shipping.name === 'unconfigured') {
@@ -301,7 +304,7 @@ export class CheckoutService {
       where: { idempotencyKey: input.idempotencyKey },
       select: {
         id: true, userId: true, status: true, shippingAddressId: true,
-        shippingServiceCode: true, requestFingerprint: true,
+        shippingServiceCode: true, shippingServiceName: true, requestFingerprint: true,
       },
     });
     if (existing) {
@@ -324,7 +327,7 @@ export class CheckoutService {
         const rates = await this.normalizedRates(context);
         const selected = rates.find((rate) => rate.serviceCode === input.shippingServiceCode);
         if (!selected) throw new ConflictException('The selected shipping service is no longer available');
-        const fingerprint = this.fingerprint(context, selected.serviceCode, selected.amount);
+        const fingerprint = this.fingerprint(context, selected.serviceCode, selected.serviceName, selected.amount);
         if (fingerprint !== existing.requestFingerprint) {
           throw new ConflictException('This idempotency key has already been used for a different cart or address');
         }
@@ -336,7 +339,7 @@ export class CheckoutService {
     const initialRates = await this.normalizedRates(initialContext);
     const selectedRate = initialRates.find((rate) => rate.serviceCode === input.shippingServiceCode);
     if (!selectedRate) throw new ConflictException('The selected shipping service is not available');
-    const requestFingerprint = this.fingerprint(initialContext, selectedRate.serviceCode, selectedRate.amount);
+    const requestFingerprint = this.fingerprint(initialContext, selectedRate.serviceCode, selectedRate.serviceName, selectedRate.amount);
     const grandTotal = initialContext.subtotal + selectedRate.amount;
     if (!Number.isSafeInteger(grandTotal)) throw new BadRequestException('Checkout total exceeds supported limits');
 
@@ -358,6 +361,7 @@ export class CheckoutService {
             duplicate.userId !== userId ||
             duplicate.shippingAddressId !== input.addressId ||
             duplicate.shippingServiceCode !== input.shippingServiceCode ||
+            duplicate.shippingServiceName !== selectedRate.serviceName ||
             duplicate.requestFingerprint !== requestFingerprint
           ) {
             throw new ConflictException('This idempotency key has already been used for a different checkout request');
@@ -366,7 +370,7 @@ export class CheckoutService {
         }
 
         const currentContext = await this.context(userId, input.addressId, tx);
-        const currentFingerprint = this.fingerprint(currentContext, selectedRate.serviceCode, selectedRate.amount);
+        const currentFingerprint = this.fingerprint(currentContext, selectedRate.serviceCode, selectedRate.serviceName, selectedRate.amount);
         if (currentFingerprint !== requestFingerprint) {
           throw new ConflictException('Cart, address or pricing changed during checkout; review and retry');
         }
@@ -403,6 +407,7 @@ export class CheckoutService {
             idempotencyKey: input.idempotencyKey,
             requestFingerprint,
             shippingServiceCode: selectedRate.serviceCode,
+            shippingServiceName: selectedRate.serviceName,
             reservationExpiresAt: expiresAt,
             items: {
               create: currentContext.items.map((item) => ({
@@ -446,6 +451,7 @@ export class CheckoutService {
           concurrent.userId === userId &&
           concurrent.shippingAddressId === input.addressId &&
           concurrent.shippingServiceCode === input.shippingServiceCode &&
+          concurrent.shippingServiceName === selectedRate.serviceName &&
           concurrent.requestFingerprint === requestFingerprint
         ) return this.createOrResumePayment(concurrent.id);
       }
