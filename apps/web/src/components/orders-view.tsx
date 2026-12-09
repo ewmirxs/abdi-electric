@@ -9,7 +9,7 @@ import { formatStoreMoney } from '@/lib/money';
 
 const orderStatus: Record<string, string> = {
   PENDING: 'در انتظار تأیید',
-  PAYMENT_PENDING: 'در انتظار پرداخت',
+  PAYMENT_PENDING: 'در انتظار پرداخت', PAYMENT_REVIEW: 'نیازمند بررسی پرداخت',
   PAID: 'پرداخت‌شده',
   PROCESSING: 'در حال آماده‌سازی',
   SHIPPED: 'ارسال‌شده',
@@ -30,6 +30,10 @@ function money(amount: number, currency: string) {
 }
 function date(value: string) {
   return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(value));
+}
+function addressSummary(order: CustomerOrder) {
+  const address = order.shippingAddressSnapshot ?? order.shippingAddress;
+  return address ? `${address.recipient}، ${address.line1}، ${address.city}` : null;
 }
 function safeTrackingUrl(value: string | null) {
   if (!value) return null;
@@ -116,7 +120,7 @@ export function OrdersView() {
             {trackingUrl && <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#1d6fe0]">پیگیری مرسوله <ExternalLink size={11} /></a>}
           </div>;
         })}
-        {order.shippingAddress && <p className="mt-3 border-t border-[#edf0f4] pt-3 text-[11px] leading-6 text-[#8a97a8]">نشانی تحویل: {order.shippingAddress.recipient}، {order.shippingAddress.line1}، {order.shippingAddress.city}</p>}
+        {addressSummary(order) && <p className="mt-3 border-t border-[#edf0f4] pt-3 text-[11px] leading-6 text-[#8a97a8]">نشانی تحویل: {addressSummary(order)}</p>}
       </article>)}
     </div>}
   </section>;

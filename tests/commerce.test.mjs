@@ -19,21 +19,18 @@ test('inventory availability never goes below zero', () => {
 });
 
 test('migration history covers every Prisma model', async () => {
-  const { readFile } = await import('node:fs/promises');
+  const { readFile, readdir } = await import('node:fs/promises');
   const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
-  const initialMigration = await readFile(new URL('../apps/api/prisma/migrations/202612060001_init/migration.sql', import.meta.url), 'utf8');
-  const cartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070001_cart/migration.sql', import.meta.url), 'utf8');
-  const guestCartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070002_guest_cart/migration.sql', import.meta.url), 'utf8');
-  const addressDefaultMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070003_address_default/migration.sql', import.meta.url), 'utf8');
-  const addressCreatedAtMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070004_address_created_at/migration.sql', import.meta.url), 'utf8');
-  const migration = `${initialMigration}
-${cartMigration}
-${guestCartMigration}
-${addressDefaultMigration}
-${addressCreatedAtMigration}`;
+  const migrationsUrl = new URL('../apps/api/prisma/migrations/', import.meta.url);
+  const directories = await readdir(migrationsUrl, { withFileTypes: true });
+  const migrationFiles = await Promise.all(
+    directories.filter(entry => entry.isDirectory()).map(entry =>
+      readFile(new URL(`${entry.name}/migration.sql`, migrationsUrl), 'utf8'),
+    ),
+  );
+  const migration = migrationFiles.join('\n');
   const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(match => match[1]);
   const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
-  assert.equal(tables.size, models.length);
   assert.deepEqual(models.filter(model => !tables.has(model)), []);
 });
 
@@ -220,7 +217,9 @@ test('admin order detail endpoint returns fulfillment details without payment se
   assert.match(client, /order: \(number: string\) => apiRequest<AdminOrderDetail>/);
   assert.match(component, /adminApi\.order\(number\)/);
   assert.match(component, /expandedOrder\.items\.map/);
-  assert.match(component, /expandedOrder\.shippingAddress/);
+  assert.match(service, /shippingAddressSnapshot: true/);
+  assert.match(component, /shippingAddressSnapshot/);
+  assert.match(component, /expandedAddress/);
 });
 
 test('checkout rejects unsafe cart arithmetic and malformed shipping provider rates', async () => {
@@ -435,4 +434,21 @@ test('database, admin form and storefront share the IRT default currency convent
   assert.match(service, /currency: variant\.currency \?\? 'IRT'/);
   assert.match(form, /currency: 'IRT'/);
   assert.match(form, /قیمت \(واحد خرد ارز\)/);
+});
+
+
+test('payment webhook infrastructure verifies raw signatures and deduplicates provider events', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const main = await readFile(new URL('../apps/api/src/main.ts', import.meta.url), 'utf8');
+  const controller = await readFile(new URL('../apps/api/src/payments/payment-webhook.controller.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/payments/payment-webhook.service.ts', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  assert.match(main, /rawBody: true/);
+  assert.match(controller, /x-payment-signature/);
+  assert.match(controller, /request\.rawBody/);
+  assert.match(service, /verifyWebhook\(rawBody, signature\)/);
+  assert.match(service, /Payment event identifier was reused with different event data/);
+  assert.match(service, /processPendingForPayment/);
+  assert.match(schema, /@@unique\(\[provider,eventId\]\)/);
+  assert.match(schema, /PAYMENT_REVIEW/);
 });

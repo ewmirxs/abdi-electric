@@ -9,7 +9,7 @@ import { getErrorMessage, ordersApi, type CustomerOrder } from '@/lib/store-api'
 import { formatStoreMoney } from '@/lib/money';
 
 const orderStatus: Record<string, string> = {
-  PENDING: 'در انتظار تأیید', PAYMENT_PENDING: 'در انتظار پرداخت', PAID: 'پرداخت‌شده',
+  PENDING: 'در انتظار تأیید', PAYMENT_PENDING: 'در انتظار پرداخت', PAYMENT_REVIEW: 'نیازمند بررسی پرداخت', PAID: 'پرداخت‌شده',
   PROCESSING: 'در حال آماده‌سازی', SHIPPED: 'ارسال‌شده', DELIVERED: 'تحویل‌شده',
   CANCELLED: 'لغوشده', REFUNDED: 'مستردشده',
 };
@@ -49,6 +49,8 @@ export function OrderDetailView() {
   if (status !== 'authenticated') return <div className="border border-[#e2e8f0] bg-white p-8 text-center"><ClipboardList size={28} className="mx-auto text-[#1d6fe0]" /><h2 className="mt-4 text-sm font-semibold">برای مشاهده سفارش وارد شوید</h2><Link href="/account" className="solid-button mt-5">ورود به حساب</Link></div>;
   if (error || !order) return <div className="border border-[#e2e8f0] bg-white p-8 text-center"><p role="alert" className="text-xs text-[#a12a2a]">{error || 'سفارش پیدا نشد.'}</p><Link href="/account/orders" className="solid-button mt-5">بازگشت به سفارش‌ها</Link></div>;
 
+  const deliveryAddress = order.shippingAddressSnapshot ?? order.shippingAddress;
+
   return <section className="space-y-5">
     <Link href="/account/orders" className="inline-flex items-center gap-2 text-xs text-[#1d6fe0]"><ArrowRight size={15} />بازگشت به سفارش‌ها</Link>
     <article className="border border-[#e2e8f0] bg-white p-5 sm:p-7">
@@ -72,7 +74,7 @@ export function OrderDetailView() {
           <div className="flex justify-between border-t border-[#edf0f4] pt-3 text-sm font-semibold"><dt>مبلغ نهایی</dt><dd>{money(order.grandTotal, order.currency)}</dd></div>
         </dl>
       </div>
-      {order.shippingAddress && <div className="mt-5 border-t border-[#edf0f4] pt-5"><h3 className="flex items-center gap-2 text-sm font-semibold text-[#0b1b2b]"><MapPin size={16} />نشانی تحویل</h3><p className="mt-3 text-xs leading-7 text-[#5b6878]">{order.shippingAddress.recipient} · {order.shippingAddress.phone || 'بدون شماره تماس'}<br />{order.shippingAddress.line1}{order.shippingAddress.line2 ? '، ' + order.shippingAddress.line2 : ''}<br />{[order.shippingAddress.city, order.shippingAddress.region, order.shippingAddress.postalCode, order.shippingAddress.countryCode].filter(Boolean).join(' · ')}</p></div>}
+      {deliveryAddress && <div className="mt-5 border-t border-[#edf0f4] pt-5"><h3 className="flex items-center gap-2 text-sm font-semibold text-[#0b1b2b]"><MapPin size={16} />نشانی تحویل</h3><p className="mt-3 text-xs leading-7 text-[#5b6878]">{deliveryAddress.recipient} · {deliveryAddress.phone || 'بدون شماره تماس'}<br />{deliveryAddress.line1}{deliveryAddress.line2 ? '، ' + deliveryAddress.line2 : ''}<br />{[deliveryAddress.city, deliveryAddress.region, deliveryAddress.postalCode, deliveryAddress.countryCode].filter(Boolean).join(' · ')}</p></div>}
       {order.payments.length > 0 && <div className="mt-5 border-t border-[#edf0f4] pt-5"><h3 className="text-sm font-semibold text-[#0b1b2b]">پرداخت‌ها</h3><ul className="mt-3 space-y-2">{order.payments.map(payment => <li key={payment.id} className="flex flex-wrap justify-between gap-2 text-xs"><span className="text-[#5b6878]">{payment.provider} · {paymentStatus[payment.status] || payment.status}</span><strong>{money(payment.amount, payment.currency)}</strong></li>)}</ul></div>}
       {order.shipments.length > 0 && <div className="mt-5 border-t border-[#edf0f4] pt-5"><h3 className="text-sm font-semibold text-[#0b1b2b]">رهگیری مرسوله</h3><ul className="mt-3 space-y-3">{order.shipments.map(shipment => { const url = safeTrackingUrl(shipment.trackingUrl); return <li key={shipment.id} className="text-xs text-[#5b6878]"><p>{shipment.provider} · {shipment.status}</p>{shipment.trackingNumber && <p dir="ltr" className="mt-1 text-right">کد رهگیری: {shipment.trackingNumber}</p>}{url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[#1d6fe0]">پیگیری مرسوله <ExternalLink size={12} /></a>}</li>; })}</ul></div>}
     </article>

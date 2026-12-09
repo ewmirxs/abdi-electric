@@ -303,6 +303,16 @@ export const wishlistApi = {
     apiRequest<{ success: boolean }>(`/wishlist/${encodeURIComponent(productId)}`, { method: 'DELETE' }),
 };
 
+export type OrderAddressSnapshot = {
+  recipient: string;
+  phone: string | null;
+  line1: string;
+  line2: string | null;
+  city: string;
+  region: string | null;
+  postalCode: string;
+  countryCode: string;
+};
 export type CustomerOrder = {
   id: string;
   number: string;
@@ -317,10 +327,8 @@ export type CustomerOrder = {
   items: { id: string; sku: string; title: string; quantity: number; unitPrice: number; total: number }[];
   payments: { id: string; provider: string; status: string; amount: number; currency: string; createdAt: string }[];
   shipments: { id: string; provider: string; trackingNumber: string | null; trackingUrl: string | null; status: string; shippedAt: string | null; deliveredAt: string | null }[];
-  shippingAddress: {
-    recipient: string; line1: string; line2: string | null; city: string; region: string | null;
-    postalCode: string; countryCode: string; phone: string | null;
-  } | null;
+  shippingAddressSnapshot: OrderAddressSnapshot | null;
+  shippingAddress: OrderAddressSnapshot | null;
 };
 export const ordersApi = {
   list: (signal?: AbortSignal) => apiRequest<CustomerOrder[]>('/orders', { signal }),
@@ -346,10 +354,8 @@ export type AdminOrder = {
 
 export type AdminOrderDetail = Omit<AdminOrder, '_count'> & {
   items: { id: string; sku: string; title: string; quantity: number; unitPrice: number; total: number }[];
-  shippingAddress: {
-    recipient: string; line1: string; line2: string | null; city: string; region: string | null;
-    postalCode: string; countryCode: string; phone: string | null;
-  } | null;
+  shippingAddressSnapshot: OrderAddressSnapshot | null;
+  shippingAddress: OrderAddressSnapshot | null;
 };
 
 export type AdminCategory = { id: string; name: string; slug: string };
