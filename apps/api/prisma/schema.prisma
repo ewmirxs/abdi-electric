@@ -228,6 +228,9 @@ model Order {
   grandTotal Int
   shippingAddressId String?
   shippingAddress Address? @relation(fields:[shippingAddressId], references:[id])
+  shippingAddressSnapshot Json?
+  idempotencyKey String? @unique
+  reservationExpiresAt DateTime?
   items OrderItem[]
   payments Payment[]
   shipments Shipment[]
@@ -235,6 +238,7 @@ model Order {
   updatedAt DateTime @updatedAt
   @@index([userId,createdAt])
   @@index([status,createdAt])
+  @@index([status,reservationExpiresAt])
 }
 model OrderItem {
   id String @id @default(cuid())
