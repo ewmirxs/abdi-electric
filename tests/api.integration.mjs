@@ -133,6 +133,30 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     assert.equal(finalStock.quantity, 8);
     assert.equal(finalStock.reserved, 0);
 
+    const rollbackReferenceA = `integration-rollback-a-${suffix}`;
+    const rollbackReferenceB = `integration-rollback-b-${suffix}`;
+    await assert.rejects(
+      prisma.$transaction(async (tx) => {
+        await inventory.reserveInTransaction(tx, variantId, 3, rollbackReferenceA);
+        await inventory.reserveInTransaction(tx, variantId, 6, rollbackReferenceB);
+      }),
+      (error) => error.getStatus?.() === 409,
+    );
+    const afterRollback = await prisma.inventory.findUnique({ where: { variantId } });
+    assert.equal(afterRollback.quantity, 8);
+    assert.equal(afterRollback.reserved, 0);
+    const rolledBackMovements = await prisma.inventoryMovement.count({
+      where: {
+        idempotencyKey: {
+          in: [
+            `${variantId}:RESERVATION:${rollbackReferenceA}`,
+            `${variantId}:RESERVATION:${rollbackReferenceB}`,
+          ],
+        },
+      },
+    });
+    assert.equal(rolledBackMovements, 0);
+
     const lifecycleColumns = await prisma.$queryRaw`
       SELECT column_name
       FROM information_schema.columns
