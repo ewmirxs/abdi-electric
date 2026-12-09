@@ -137,13 +137,13 @@ export class PaymentWebhookService {
         await tx.payment.update({ where: { id: payment.id }, data: { status: 'SUCCEEDED' } });
         await tx.order.update({
           where: { id: order.id },
-          data: { status: 'PAID', reservationExpiresAt: null },
+          data: { status: 'PAID', reservationExpiresAt: null, reservationLeaseUntil: null },
         });
       } else if (order.status === 'CANCELLED') {
         // The provider confirms money was collected after a reservation was cancelled.
         // Never pretend stock is still reserved; flag the order for manual resolution/refund.
         await tx.payment.update({ where: { id: payment.id }, data: { status: 'SUCCEEDED' } });
-        await tx.order.update({ where: { id: order.id }, data: { status: 'PAYMENT_REVIEW' } });
+        await tx.order.update({ where: { id: order.id }, data: { status: 'PAYMENT_REVIEW', reservationExpiresAt: null, reservationLeaseUntil: null } });
         await tx.auditLog.create({
           data: {
             action: 'PAYMENT_LATE_SUCCESS_AFTER_CANCELLATION',
@@ -170,7 +170,7 @@ export class PaymentWebhookService {
         await tx.payment.update({ where: { id: payment.id }, data: { status: 'FAILED' } });
         await tx.order.update({
           where: { id: order.id },
-          data: { status: 'CANCELLED', reservationExpiresAt: null },
+          data: { status: 'CANCELLED', reservationExpiresAt: null, reservationLeaseUntil: null },
         });
       }
       // Late failure events must never downgrade a paid or review order.
@@ -192,6 +192,42 @@ export class PaymentWebhookService {
       return true;
     }
     return false;
+  }
+
+  async reconcileProviderState(input: {
+    eventId: string;
+    paymentReference: string;
+    status: 'SUCCEEDED' | 'FAILED';
+    amount: number;
+    currency: string;
+  }) {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.paymentEvent.findUnique({
+        where: { provider_eventId: { provider: this.provider.name, eventId: input.eventId } },
+      });
+      if (existing?.processedAt) return { processed: true, duplicate: true };
+      const event = existing ?? await tx.paymentEvent.create({
+        data: {
+          provider: this.provider.name,
+          eventId: input.eventId,
+          paymentReference: input.paymentReference,
+          status: input.status,
+          amount: input.amount,
+          currency: input.currency,
+        },
+      });
+      if (
+        event.paymentReference !== input.paymentReference ||
+        event.status !== input.status ||
+        event.amount !== input.amount ||
+        event.currency !== input.currency
+      ) throw new ConflictException('Provider reconciliation event conflicts with an existing event');
+      const processed = await this.applyStoredEvent(tx, event);
+      if (processed) {
+        await tx.paymentEvent.update({ where: { id: event.id }, data: { processedAt: new Date() } });
+      }
+      return { processed, duplicate: Boolean(existing) };
+    });
   }
 
   async processPendingForPayment(paymentId: string) {
