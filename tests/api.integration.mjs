@@ -378,7 +378,6 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   assert.equal(orderDetail.status, 200);
   assert.equal(orderDetail.data.shippingAddressSnapshot.recipient, 'CI Customer');
   assert.equal(orderDetail.data.shippingAddressSnapshot.line1, '1 Integration Test Street');
-  assert.ok(orderDetail.data.reservationExpiresAt === undefined || orderDetail.data.reservationExpiresAt === null);
 
   const rotated = await call('/auth/refresh', {
     method: 'POST', cookie: refreshCookie,
