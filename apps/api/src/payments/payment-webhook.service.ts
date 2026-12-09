@@ -105,7 +105,7 @@ export class PaymentWebhookService {
       provider: string;
       eventId: string;
       paymentReference: string;
-      status: 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+      status: string;
       amount: number;
       currency: string;
     },
