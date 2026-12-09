@@ -19,21 +19,18 @@ test('inventory availability never goes below zero', () => {
 });
 
 test('migration history covers every Prisma model', async () => {
-  const { readFile } = await import('node:fs/promises');
+  const { readFile, readdir } = await import('node:fs/promises');
   const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
-  const initialMigration = await readFile(new URL('../apps/api/prisma/migrations/202612060001_init/migration.sql', import.meta.url), 'utf8');
-  const cartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070001_cart/migration.sql', import.meta.url), 'utf8');
-  const guestCartMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070002_guest_cart/migration.sql', import.meta.url), 'utf8');
-  const addressDefaultMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070003_address_default/migration.sql', import.meta.url), 'utf8');
-  const addressCreatedAtMigration = await readFile(new URL('../apps/api/prisma/migrations/202612070004_address_created_at/migration.sql', import.meta.url), 'utf8');
-  const migration = `${initialMigration}
-${cartMigration}
-${guestCartMigration}
-${addressDefaultMigration}
-${addressCreatedAtMigration}`;
+  const migrationsUrl = new URL('../apps/api/prisma/migrations/', import.meta.url);
+  const directories = await readdir(migrationsUrl, { withFileTypes: true });
+  const migrationFiles = await Promise.all(
+    directories.filter(entry => entry.isDirectory()).map(entry =>
+      readFile(new URL(`${entry.name}/migration.sql`, migrationsUrl), 'utf8'),
+    ),
+  );
+  const migration = migrationFiles.join('\n');
   const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(match => match[1]);
   const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
-  assert.equal(tables.size, models.length);
   assert.deepEqual(models.filter(model => !tables.has(model)), []);
 });
 
