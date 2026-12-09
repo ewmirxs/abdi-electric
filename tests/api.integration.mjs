@@ -469,6 +469,185 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   assert.equal(orderDetail.data.shippingAddressSnapshot.recipient, 'CI Customer');
   assert.equal(orderDetail.data.shippingAddressSnapshot.line1, '1 Integration Test Street');
 
+  const webhookPrisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  try {
+    const InventoryService = (await import('../apps/api/dist/inventory/inventory.service.js')).InventoryService;
+    const PaymentWebhookService = (await import('../apps/api/dist/payments/payment-webhook.service.js')).PaymentWebhookService;
+    const webhookInventory = new InventoryService(webhookPrisma);
+    const fakeProvider = {
+      name: 'ci-payment',
+      verifyWebhook: async (rawBody, signature) => {
+        if (signature !== 'ci-valid-signature') throw new Error('Invalid CI webhook signature');
+        return JSON.parse(rawBody.toString('utf8'));
+      },
+    };
+    const webhooks = new PaymentWebhookService(webhookPrisma, webhookInventory, fakeProvider);
+
+    const successReference = `ci-success-payment-${suffix}`;
+    const successOrder = await webhookPrisma.order.create({
+      data: {
+        number: `AE-CI-SUCCESS-${suffix}`,
+        userId: (await webhookPrisma.user.findUnique({ where: { email: customerEmail }, select: { id: true } })).id,
+        email: customerEmail,
+        status: 'PAYMENT_PENDING',
+        currency: 'USD',
+        subtotal: 12345,
+        grandTotal: 12345,
+        shippingAddressId: address.data.id,
+        shippingAddressSnapshot: {
+          recipient: 'CI Customer', line1: '1 Integration Test Street',
+          city: 'Tehran', postalCode: '1234567890', countryCode: 'IR',
+        },
+        idempotencyKey: `ci-success-order-${suffix}`,
+        items: { create: [{ variantId, sku: `CI-${suffix}`, title: 'CI Product', quantity: 1, unitPrice: 12345, total: 12345 }] },
+        payments: {
+          create: {
+            provider: fakeProvider.name,
+            status: 'INITIATED',
+            amount: 12345,
+            currency: 'USD',
+            idempotencyKey: successReference,
+          },
+        },
+      },
+      include: { payments: true },
+    });
+    await webhookInventory.reserve(variantId, 1, successOrder.id);
+    const successEvent = {
+      eventId: `ci-event-success-${suffix}`,
+      paymentReference: `ci-intent-success-${suffix}`,
+      status: 'SUCCEEDED',
+      amount: 12345,
+      currency: 'USD',
+    };
+    const pendingWebhook = await webhooks.handle(Buffer.from(JSON.stringify(successEvent)), 'ci-valid-signature');
+    assert.equal(pendingWebhook.processed, false);
+    await webhookPrisma.payment.update({
+      where: { id: successOrder.payments[0].id },
+      data: { providerReference: successEvent.paymentReference },
+    });
+    const reconciled = await webhooks.processPendingForPayment(successOrder.payments[0].id);
+    assert.equal(reconciled.processed, 1);
+    const paidOrder = await webhookPrisma.order.findUnique({ where: { id: successOrder.id } });
+    const paidPayment = await webhookPrisma.payment.findUnique({ where: { id: successOrder.payments[0].id } });
+    assert.equal(paidOrder.status, 'PAID');
+    assert.equal(paidPayment.status, 'SUCCEEDED');
+    const stockAfterSuccess = await webhookPrisma.inventory.findUnique({ where: { variantId } });
+    assert.equal(stockAfterSuccess.quantity, 7);
+    assert.equal(stockAfterSuccess.reserved, 0);
+
+    const duplicateSuccess = await webhooks.handle(Buffer.from(JSON.stringify(successEvent)), 'ci-valid-signature');
+    assert.equal(duplicateSuccess.duplicate, true);
+    const lateFailureEvent = { ...successEvent, eventId: `ci-event-late-failure-${suffix}`, status: 'FAILED' };
+    await webhooks.handle(Buffer.from(JSON.stringify(lateFailureEvent)), 'ci-valid-signature');
+    const afterLateFailure = await webhookPrisma.order.findUnique({ where: { id: successOrder.id } });
+    assert.equal(afterLateFailure.status, 'PAID');
+
+    const failedReference = `ci-failed-payment-${suffix}`;
+    const failedOrder = await webhookPrisma.order.create({
+      data: {
+        number: `AE-CI-FAILED-${suffix}`,
+        userId: successOrder.userId,
+        email: customerEmail,
+        status: 'PAYMENT_PENDING',
+        currency: 'USD',
+        subtotal: 12345,
+        grandTotal: 12345,
+        shippingAddressId: address.data.id,
+        shippingAddressSnapshot: {
+          recipient: 'CI Customer', line1: '1 Integration Test Street',
+          city: 'Tehran', postalCode: '1234567890', countryCode: 'IR',
+        },
+        idempotencyKey: `ci-failed-order-${suffix}`,
+        items: { create: [{ variantId, sku: `CI-${suffix}`, title: 'CI Product', quantity: 1, unitPrice: 12345, total: 12345 }] },
+        payments: {
+          create: {
+            provider: fakeProvider.name,
+            providerReference: `ci-intent-failed-${suffix}`,
+            status: 'INITIATED',
+            amount: 12345,
+            currency: 'USD',
+            idempotencyKey: failedReference,
+          },
+        },
+      },
+      include: { payments: true },
+    });
+    await webhookInventory.reserve(variantId, 1, failedOrder.id);
+    const failedEvent = {
+      eventId: `ci-event-failed-${suffix}`,
+      paymentReference: `ci-intent-failed-${suffix}`,
+      status: 'FAILED',
+      amount: 12345,
+      currency: 'USD',
+    };
+    await webhooks.handle(Buffer.from(JSON.stringify(failedEvent)), 'ci-valid-signature');
+    const cancelledOrder = await webhookPrisma.order.findUnique({ where: { id: failedOrder.id } });
+    const failedPayment = await webhookPrisma.payment.findUnique({ where: { id: failedOrder.payments[0].id } });
+    assert.equal(cancelledOrder.status, 'CANCELLED');
+    assert.equal(failedPayment.status, 'FAILED');
+    const stockAfterFailure = await webhookPrisma.inventory.findUnique({ where: { variantId } });
+    assert.equal(stockAfterFailure.quantity, 7);
+    assert.equal(stockAfterFailure.reserved, 0);
+
+    const lateOrder = await webhookPrisma.order.create({
+      data: {
+        number: `AE-CI-LATE-${suffix}`,
+        userId: successOrder.userId,
+        email: customerEmail,
+        status: 'CANCELLED',
+        currency: 'USD',
+        subtotal: 12345,
+        grandTotal: 12345,
+        shippingAddressId: address.data.id,
+        shippingAddressSnapshot: {
+          recipient: 'CI Customer', line1: '1 Integration Test Street',
+          city: 'Tehran', postalCode: '1234567890', countryCode: 'IR',
+        },
+        idempotencyKey: `ci-late-order-${suffix}`,
+        items: { create: [{ variantId, sku: `CI-${suffix}`, title: 'CI Product', quantity: 1, unitPrice: 12345, total: 12345 }] },
+        payments: {
+          create: {
+            provider: fakeProvider.name,
+            providerReference: `ci-intent-late-${suffix}`,
+            status: 'INITIATED',
+            amount: 12345,
+            currency: 'USD',
+            idempotencyKey: `ci-late-payment-${suffix}`,
+          },
+        },
+      },
+    });
+    const lateEvent = {
+      eventId: `ci-event-late-success-${suffix}`,
+      paymentReference: `ci-intent-late-${suffix}`,
+      status: 'SUCCEEDED',
+      amount: 12345,
+      currency: 'USD',
+    };
+    await webhooks.handle(Buffer.from(JSON.stringify(lateEvent)), 'ci-valid-signature');
+    const reviewOrder = await webhookPrisma.order.findUnique({ where: { id: lateOrder.id } });
+    assert.equal(reviewOrder.status, 'PAYMENT_REVIEW');
+    const lateAudit = await webhookPrisma.auditLog.findFirst({
+      where: { entity: 'Order', entityId: lateOrder.id, action: 'PAYMENT_LATE_SUCCESS_AFTER_CANCELLATION' },
+    });
+    assert.ok(lateAudit);
+
+    await assert.rejects(
+      webhooks.handle(Buffer.from(JSON.stringify({ ...successEvent, eventId: `ci-event-wrong-amount-${suffix}`, amount: 999 })), 'ci-valid-signature'),
+      (error) => error.getStatus?.() === 409,
+    );
+    await assert.rejects(
+      webhooks.handle(Buffer.from(JSON.stringify(successEvent)), 'bad-signature'),
+    );
+    const webhookCount = await webhookPrisma.paymentEvent.count();
+    assert.ok(webhookCount >= 4);
+  } finally {
+    await webhookPrisma.$disconnect();
+  }
+
   const rotated = await call('/auth/refresh', {
     method: 'POST', cookie: refreshCookie,
   });
