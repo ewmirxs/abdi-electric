@@ -653,6 +653,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
 
     const OrderReservationExpiryService = (await import('../apps/api/dist/orders/order-reservation-expiry.service.js')).OrderReservationExpiryService;
     let cancelResult = 'CANCELLED';
+    let getIntentStatus = 'PENDING';
     let cancelCalls = 0;
     const expiryProvider = {
       name: 'ci-expiry',
@@ -661,7 +662,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
       refund: async () => { throw new Error('Not used by expiry fixture'); },
       getIntent: async ({ paymentReference }) => ({
         id: paymentReference,
-        status: 'PENDING',
+        status: getIntentStatus,
         amount: 12345,
         currency: 'USD',
       }),
@@ -751,6 +752,42 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     assert.equal(finallyCancelled.status, 'CANCELLED');
     const finalStock = await webhookPrisma.inventory.findUnique({ where: { variantId } });
     assert.equal(finalStock.reserved, 0);
+
+    getIntentStatus = 'SUCCEEDED';
+    const successfulReconcileOrder = await webhookPrisma.order.create({
+      data: {
+        number: `AE-CI-EXPIRY-PAID-${suffix}`,
+        userId: successOrder.userId,
+        email: customerEmail,
+        status: 'PAYMENT_PENDING',
+        currency: 'USD',
+        subtotal: 12345,
+        grandTotal: 12345,
+        reservationExpiresAt: new Date(Date.now() - 60_000),
+        idempotencyKey: `ci-expiry-paid-order-${suffix}`,
+        items: { create: [{ variantId, sku: `CI-${suffix}`, title: 'CI Product', quantity: 1, unitPrice: 12345, total: 12345 }] },
+        payments: {
+          create: {
+            provider: expiryProvider.name,
+            providerReference: `ci-expiry-paid-intent-${suffix}`,
+            status: 'INITIATED',
+            amount: 12345,
+            currency: 'USD',
+            idempotencyKey: `ci-expiry-paid-payment-${suffix}`,
+          },
+        },
+      },
+    });
+    await webhookInventory.reserve(variantId, 1, successfulReconcileOrder.id);
+    const cancelCallsBeforeSuccess = cancelCalls;
+    const successfulReconcile = await expiryWorkerA.processExpiredReservations();
+    assert.equal(successfulReconcile.processed, 1);
+    assert.equal(cancelCalls, cancelCallsBeforeSuccess);
+    const paidAfterReconcile = await webhookPrisma.order.findUnique({ where: { id: successfulReconcileOrder.id } });
+    assert.equal(paidAfterReconcile.status, 'PAID');
+    const stockAfterReconcile = await webhookPrisma.inventory.findUnique({ where: { variantId } });
+    assert.equal(stockAfterReconcile.quantity, 6);
+    assert.equal(stockAfterReconcile.reserved, 0);
   } finally {
     await webhookPrisma.$disconnect();
   }
