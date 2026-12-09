@@ -33,7 +33,6 @@ test('migration history covers every Prisma model', async () => {
   const tables = new Set([...migration.matchAll(/CREATE TABLE "([^"]+)"/g)].map(match => match[1]));
   assert.deepEqual(models.filter(model => !tables.has(model)), []);
 });
-
 test('guest cart migration enforces bounded quantities and opaque token storage', async () => {
   const { readFile } = await import('node:fs/promises');
   const migration = await readFile(new URL('../apps/api/prisma/migrations/202612070002_guest_cart/migration.sql', import.meta.url), 'utf8');
@@ -451,4 +450,20 @@ test('payment webhook infrastructure verifies raw signatures and deduplicates pr
   assert.match(service, /processPendingForPayment/);
   assert.match(schema, /@@unique\(\[provider,eventId\]\)/);
   assert.match(schema, /PAYMENT_REVIEW/);
+});
+
+
+test('reservation expiry uses durable leases and provider reconciliation before releasing stock', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const worker = await readFile(new URL('../apps/api/src/orders/order-reservation-expiry.service.ts', import.meta.url), 'utf8');
+  const provider = await readFile(new URL('../apps/api/src/payments/payment-provider.ts', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  assert.match(worker, /reservationLeaseUntil/);
+  assert.match(worker, /provider\.getIntent/);
+  assert.match(worker, /provider\.cancelIntent/);
+  assert.match(worker, /reconcileProviderState/);
+  assert.match(worker, /ORDER_RESERVATION_EXPIRY_ENABLED/);
+  assert.match(provider, /getIntent\(/);
+  assert.match(provider, /cancelIntent\(/);
+  assert.match(schema, /reservationLeaseUntil DateTime\?/);
 });

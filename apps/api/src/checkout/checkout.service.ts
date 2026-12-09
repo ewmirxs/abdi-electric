@@ -218,6 +218,9 @@ export class CheckoutService {
     const payment = await this.prisma.payment.findUnique({ where: { idempotencyKey: paymentKey } });
     if (!payment) throw new ServiceUnavailableException('Order payment record is unavailable; contact support.');
 
+    if (payment.status === 'FAILED' || payment.status === 'REFUNDED') {
+      throw new ConflictException('This payment attempt is final; a new payment attempt requires a new order workflow.');
+    }
     if (payment.status === 'SUCCEEDED') {
       const order = await this.prisma.order.findUnique({
         where: { id: orderId },
