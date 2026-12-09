@@ -33,7 +33,7 @@ Last updated: 2026-12-08
 
 - GitHub Actions CI run `47936450730` on commit `d306d6e1a6decef8ee38250dffae66cdc3c8b56c` completed successfully: `npm audit --audit-level=moderate`, Prisma 7 client generation, PostgreSQL 17 migrations, seed, 35 repository tests, API/storefront TypeScript checks and production builds, production Compose validation, both Docker image builds, API startup and PostgreSQL-backed API integration tests all passed.
 - The integration suite exercises concurrent duplicate registration, guest-cart merge, catalog publication, concurrent default-address changes, checkout preview/fail-closed shipping, wishlist, RBAC, refresh rotation/replay rejection and inventory reserve/release/commit/idempotency/concurrency.
-- CI generates and uploads a `package-lock.json` artifact, but the lockfile is not yet committed to the repository; dependency resolution is therefore not yet fully reproducible.
+- A generated npm workspace `package-lock.json` is committed. CI and both production Docker builds use `npm ci` against this lockfile.
 
 ## Not verified / still required
 

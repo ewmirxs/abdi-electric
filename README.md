@@ -63,7 +63,7 @@ PostgreSQL روی پورت `5432` در دسترس قرار می‌گیرد. سر
 ### ۳. نصب وابستگی‌ها
 
 ```bash
-npm install
+npm ci
 ```
 
 ### ۴. آماده‌سازی Prisma و پایگاه داده
@@ -207,13 +207,13 @@ Base URL: `/api/v1`
 
 GitHub Actions برای Pull Requestهای مقصد `main` و Push به `main` این مراحل را اجرا می‌کند:
 
-1. نصب وابستگی‌ها با Node.js 22 و اجرای `npm audit --audit-level=moderate`
+1. نصب تکرارپذیر وابستگی‌ها با Node.js 22 از طریق `npm ci` و اجرای `npm audit --audit-level=moderate`
 2. تولید Prisma Client، اعمال migrationها و اجرای Seed پایه
 3. اجرای تست‌های مخزن با `npm test` و بررسی TypeScript با `npm run lint`
 4. Build بستهٔ shared، API و storefront با `npm run build`
 5. اعتبارسنجی Compose تولیدی و ساخت Docker imageهای API و Storefront؛ سپس اجرای API روی PostgreSQL آزمایشی و تست یکپارچهٔ واقعی احراز هویت، ثبت‌نام هم‌زمان، سبد مهمان و ادغام آن، کاتالوگ، انتخاب هم‌زمان نشانی پیش‌فرض، Checkout، علاقه‌مندی‌ها، RBAC، چرخش Refresh و رزرو هم‌زمان موجودی
 
-وضعیت اجرای آخر را در بخش Actions مخزن ببینید. در CI فعلی، تست‌های یکپارچهٔ PostgreSQL و ساخت Docker اجرا می‌شوند. موفقیت آن‌ها جایگزین Playwright مرورگر، SAST/DAST، آزمون بار یا تست پذیرش روی Staging نیست. Lockfile تولیدشده فعلاً به‌صورت Artifact ذخیره می‌شود و هنوز در مخزن Commit نشده؛ پیش از انتشار باید آن را در ریشهٔ مخزن قرار داد و نصب‌ها را به `npm ci` تغییر داد.
+وضعیت اجرای آخر را در بخش Actions مخزن ببینید. نصب وابستگی‌ها در CI و Docker با `npm ci` و بر اساس `package-lock.json` انجام می‌شود. در CI، تست‌های یکپارچهٔ PostgreSQL و ساخت Docker اجرا می‌شوند. موفقیت آن‌ها جایگزین Playwright مرورگر، SAST/DAST، آزمون بار یا تست پذیرش روی Staging نیست.
 
 ## نقشهٔ راه کوتاه
 

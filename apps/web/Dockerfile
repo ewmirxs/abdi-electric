@@ -1,10 +1,11 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json ./
+COPY package-lock.json ./
 COPY apps/web/package.json ./apps/web/package.json
 COPY apps/api/package.json ./apps/api/package.json
 COPY packages/shared/package.json ./packages/shared/package.json
-RUN npm install
+RUN npm ci
 COPY apps/web ./apps/web
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_SITE_URL
