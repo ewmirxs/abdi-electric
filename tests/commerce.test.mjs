@@ -481,3 +481,21 @@ test('production checkout gates are explicit, disabled by default and passed int
   assert.match(compose, /CURRENCY_POLICY_APPROVED: \$\{CURRENCY_POLICY_APPROVED:-false\}/);
   assert.match(env, /CURRENCY_POLICY_APPROVED=false/);
 });
+
+
+test('admin fulfillment requires valid state transitions and auditable tracking data', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const controller = await readFile(new URL('../apps/api/src/admin/admin-orders.controller.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/admin/admin-orders.service.ts', import.meta.url), 'utf8');
+  const dto = await readFile(new URL('../apps/api/src/admin/admin-order-status.dto.ts', import.meta.url), 'utf8');
+  const ui = await readFile(new URL('../apps/web/src/components/admin-orders-panel.tsx', import.meta.url), 'utf8');
+  assert.match(controller, /@Roles\('ADMIN'\)/);
+  assert.match(controller, /@Patch\(':number\/status'\)/);
+  assert.match(service, /order\.status === 'PAID' && input\.status === 'PROCESSING'/);
+  assert.match(service, /order\.status === 'PROCESSING' && input\.status === 'SHIPPED'/);
+  assert.match(service, /order\.status === 'SHIPPED' && input\.status === 'DELIVERED'/);
+  assert.match(service, /ORDER_STATUS_CHANGED/);
+  assert.match(service, /trackingUrl\.protocol !== 'https:'/);
+  assert.match(dto, /@IsUrl\(\{ protocols: \['https'\]/);
+  assert.match(ui, /updateFulfillment\('SHIPPED'\)/);
+});
