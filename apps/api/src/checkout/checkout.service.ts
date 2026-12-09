@@ -354,7 +354,7 @@ export class CheckoutService {
 
         const duplicate = await tx.order.findUnique({
           where: { idempotencyKey: input.idempotencyKey },
-          select: { id: true, userId: true, shippingAddressId: true, shippingServiceCode: true, requestFingerprint: true },
+          select: { id: true, userId: true, shippingAddressId: true, shippingServiceCode: true, shippingServiceName: true, requestFingerprint: true },
         });
         if (duplicate) {
           if (
