@@ -32,6 +32,10 @@ export function AdminOrdersPanel() {
   const [expandedOrder, setExpandedOrder] = useState<AdminOrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
+  const [fulfillmentLoading, setFulfillmentLoading] = useState(false);
+  const [carrier, setCarrier] = useState('manual');
+  const [trackingNumber, setTrackingNumber] = useState('');
+  const [trackingUrl, setTrackingUrl] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,6 +64,24 @@ export function AdminOrdersPanel() {
       setDetailError(getErrorMessage(reason));
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function updateFulfillment(nextStatus: 'PROCESSING' | 'SHIPPED' | 'DELIVERED') {
+    if (!expandedOrder) return;
+    setFulfillmentLoading(true);
+    setDetailError('');
+    try {
+      await adminApi.updateOrderStatus(expandedOrder.number, {
+        status: nextStatus,
+        ...(nextStatus === 'SHIPPED' ? { carrier, trackingNumber, trackingUrl } : {}),
+      });
+      setOrders(await adminApi.orders(status || undefined));
+      setExpandedOrder(await adminApi.order(expandedOrder.number));
+    } catch (reason) {
+      setDetailError(getErrorMessage(reason));
+    } finally {
+      setFulfillmentLoading(false);
     }
   }
 
@@ -123,6 +145,18 @@ export function AdminOrdersPanel() {
             {expandedAddress && <div><h3 className="text-xs font-semibold text-[#0b1b2b]">نشانی تحویل</h3>
               <p className="mt-2 text-[11px] leading-6 text-[#5b6878]">{expandedAddress.recipient} · {expandedAddress.phone || 'بدون شماره تماس'}<br />{expandedAddress.line1}{expandedAddress.line2 ? '، ' + expandedAddress.line2 : ''}<br />{[expandedAddress.city, expandedAddress.region, expandedAddress.postalCode, expandedAddress.countryCode].filter(Boolean).join(' · ')}</p>
             </div>}
+            <div className="border-t border-[#edf0f4] pt-4">
+              <h3 className="text-xs font-semibold text-[#0b1b2b]">گردش آماده‌سازی و ارسال</h3>
+              {expandedOrder.status === 'PAID' && <button type="button" disabled={fulfillmentLoading} onClick={() => void updateFulfillment('PROCESSING')} className="mt-3 border border-[#dbe3ec] px-3 py-2 text-[11px] text-[#1d6fe0] disabled:opacity-50">شروع آماده‌سازی سفارش</button>}
+              {expandedOrder.status === 'PROCESSING' && <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <input value={carrier} onChange={event => setCarrier(event.target.value)} maxLength={64} placeholder="شرکت حمل / روش ارسال" className="border border-[#dbe3ec] px-3 py-2 text-xs" />
+                <input value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)} maxLength={128} placeholder="شماره مرسوله" className="border border-[#dbe3ec] px-3 py-2 text-xs" />
+                <input value={trackingUrl} onChange={event => setTrackingUrl(event.target.value)} type="url" maxLength={2048} placeholder="لینک رهگیری HTTPS" className="border border-[#dbe3ec] px-3 py-2 text-xs sm:col-span-2" />
+                <button type="button" disabled={fulfillmentLoading || !carrier.trim() || !trackingNumber.trim() || !trackingUrl.trim()} onClick={() => void updateFulfillment('SHIPPED')} className="border border-[#dbe3ec] px-3 py-2 text-[11px] text-[#1d6fe0] disabled:opacity-50">ثبت ارسال و اطلاعات رهگیری</button>
+              </div>}
+              {expandedOrder.status === 'SHIPPED' && <button type="button" disabled={fulfillmentLoading} onClick={() => void updateFulfillment('DELIVERED')} className="mt-3 border border-[#dbe3ec] px-3 py-2 text-[11px] text-[#1d6fe0] disabled:opacity-50">ثبت تحویل سفارش</button>}
+              {expandedOrder.status === 'PAYMENT_REVIEW' && <p className="mt-3 text-[11px] leading-6 text-[#a12a2a]">پرداخت پس از لغو رزرو تأیید شده است؛ این سفارش نیازمند بررسی دستی و تصمیم درباره استرداد وجه است.</p>}
+            </div>
             <div><h3 className="text-xs font-semibold text-[#0b1b2b]">ریز مبالغ</h3>
               <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
                 <div><dt className="text-[#8a97a8]">جمع کالاها</dt><dd>{money(expandedOrder.subtotal, expandedOrder.currency)}</dd></div>

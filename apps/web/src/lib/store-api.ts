@@ -378,6 +378,11 @@ export type AdminProductInput = {
 export const adminApi = {
   orders: (status?: string) => apiRequest<AdminOrder[]>('/admin/orders' + (status ? '?status=' + encodeURIComponent(status) : '')),
   order: (number: string) => apiRequest<AdminOrderDetail>('/admin/orders/' + encodeURIComponent(number)),
+  updateOrderStatus: (number: string, input: { status: 'PROCESSING' | 'SHIPPED' | 'DELIVERED'; carrier?: string; trackingNumber?: string; trackingUrl?: string }) =>
+    apiRequest<{ number: string; status: string; shipmentId: string | null }>(
+      '/admin/orders/' + encodeURIComponent(number) + '/status',
+      { method: 'PATCH', body: input },
+    ),
   categories: () => apiRequest<AdminCategory[]>('/admin/products/categories'),
   brands: () => apiRequest<AdminBrand[]>('/admin/products/brands'),
   list: () => apiRequest<AdminProduct[]>('/admin/products'),
