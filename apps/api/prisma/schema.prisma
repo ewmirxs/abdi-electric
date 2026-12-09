@@ -234,6 +234,7 @@ model Order {
   requestFingerprint String?
   shippingServiceCode String?
   reservationExpiresAt DateTime?
+  reservationLeaseUntil DateTime?
   items OrderItem[]
   payments Payment[]
   shipments Shipment[]
