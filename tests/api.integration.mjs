@@ -387,6 +387,19 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   });
   assert.equal(shipping.status, 503);
 
+  const placementAttempt = await call('/checkout/orders', {
+    method: 'POST',
+    token: customerToken,
+    body: {
+      addressId: address.data.id,
+      shippingServiceCode: 'CI-TEST-SERVICE',
+      idempotencyKey: `ci-checkout-disabled-${suffix}`,
+    },
+  });
+  assert.equal(placementAttempt.status, 503);
+  const cartAfterDisabledPlacement = await call('/cart', { token: customerToken });
+  assert.equal(cartAfterDisabledPlacement.data.items[0].quantity, 2);
+
   const saved = await call(`/wishlist/${productId}`, {
     method: 'POST', token: customerToken,
   });

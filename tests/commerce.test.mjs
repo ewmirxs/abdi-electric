@@ -114,7 +114,10 @@ test('checkout preview validates ownership, stock and shipping weight without cr
   assert.match(service, /available < item.quantity/);
   assert.match(service, /variant.weightGrams/);
   assert.match(service, /this.shipping.quote/);
-  assert.doesNotMatch(service, /order\.create|inventoryService\.reserve/);
+  const previewMethod = service.slice(service.indexOf('async preview('), service.indexOf('async shippingRates('));
+  assert.doesNotMatch(previewMethod, /order\.create|reserveInTransaction/);
+  assert.match(service, /async placeOrder\(/);
+  assert.match(service, /CHECKOUT_ORDER_PLACEMENT_ENABLED/);
   assert.match(provider, /ServiceUnavailableException/);
 });
 
@@ -233,7 +236,12 @@ test('checkout rejects unsafe cart arithmetic and malformed shipping provider ra
   assert.match(service, /rate\.currency !== context\.currency/);
   assert.match(service, /rate\.estimatedDays < 1/);
   assert.match(service, /BadGatewayException\('Shipping provider returned an invalid or duplicate rate'\)/);
-  assert.doesNotMatch(service, /order\.create|inventoryService\.reserve/);
+  const previewMethod = service.slice(service.indexOf('async preview('), service.indexOf('async shippingRates('));
+  assert.doesNotMatch(previewMethod, /order\.create|reserveInTransaction/);
+  assert.match(service, /reserveInTransaction\(tx, item\.variantId/);
+  assert.match(service, /tx\.order\.create/);
+  assert.match(service, /tx\.cartItem\.deleteMany/);
+  assert.match(service, /requestFingerprint/);
 });
 
 
@@ -250,7 +258,7 @@ test('account form validation matches the API email and registration password ru
 test('shipping adapter responses expose only the documented rate fields', async () => {
   const { readFile } = await import('node:fs/promises');
   const service = await readFile(new URL('../apps/api/src/checkout/checkout.service.ts', import.meta.url), 'utf8');
-  const normalized = service.slice(service.indexOf('const normalizedRates'), service.indexOf('return { rates: normalizedRates'));
+  const normalized = service.slice(service.indexOf('private async normalizedRates'), service.indexOf('private fingerprint'));
   assert.doesNotMatch(normalized, /\.\.\.rate/);
   assert.match(normalized, /serviceCode: rate\.serviceCode\.trim\(\)/);
   assert.match(normalized, /serviceName: rate\.serviceName\.trim\(\)/);

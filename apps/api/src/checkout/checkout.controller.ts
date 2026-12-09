@@ -1,8 +1,8 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AccessTokenGuard } from '../auth/access-token.guard';
-import { CheckoutAddressDto } from './checkout.dto';
+import { CheckoutAddressDto, PlaceOrderDto } from './checkout.dto';
 import { CheckoutService } from './checkout.service';
 
 type AuthenticatedRequest = Request & { user?: { id: string } };
@@ -17,6 +17,12 @@ export class CheckoutController {
   @Post('preview')
   preview(@Req() req: AuthenticatedRequest, @Body() dto: CheckoutAddressDto) {
     return this.checkout.preview(req.user!.id, dto.addressId);
+  }
+
+  @Post('orders')
+  @HttpCode(201)
+  placeOrder(@Req() req: AuthenticatedRequest, @Body() dto: PlaceOrderDto) {
+    return this.checkout.placeOrder(req.user!.id, dto);
   }
 
   @Post('shipping-rates')
