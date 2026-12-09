@@ -184,10 +184,11 @@ export class CheckoutService {
     const enabled =
       process.env.CHECKOUT_ORDER_PLACEMENT_ENABLED === 'true' &&
       process.env.PAYMENT_WEBHOOKS_ENABLED === 'true' &&
-      process.env.ORDER_RESERVATION_EXPIRY_ENABLED === 'true';
+      process.env.ORDER_RESERVATION_EXPIRY_ENABLED === 'true' &&
+      process.env.CURRENCY_POLICY_APPROVED === 'true';
     if (!enabled) {
       throw new ServiceUnavailableException(
-        'Order placement is disabled until payment webhooks and durable reservation expiry are implemented and enabled.',
+        'Order placement is disabled until payment webhooks, durable reservation expiry and the store currency policy are approved and enabled.',
       );
     }
     if (this.payment.name === 'unconfigured' || this.shipping.name === 'unconfigured') {
