@@ -327,6 +327,8 @@ export type CustomerOrder = {
   items: { id: string; sku: string; title: string; quantity: number; unitPrice: number; total: number }[];
   payments: { id: string; provider: string; status: string; amount: number; currency: string; createdAt: string }[];
   shipments: { id: string; provider: string; trackingNumber: string | null; trackingUrl: string | null; status: string; shippedAt: string | null; deliveredAt: string | null }[];
+  shippingServiceCode: string | null;
+  shippingServiceName: string | null;
   shippingAddressSnapshot: OrderAddressSnapshot | null;
   shippingAddress: OrderAddressSnapshot | null;
 };
@@ -349,6 +351,8 @@ export type AdminOrder = {
   createdAt: string;
   _count: { items: number };
   payments: { id: string; provider: string; status: string; amount: number; currency: string; createdAt: string }[];
+  shippingServiceCode: string | null;
+  shippingServiceName: string | null;
   shipments: { id: string; provider: string; trackingNumber: string | null; trackingUrl: string | null; status: string; shippedAt: string | null; deliveredAt: string | null }[];
 };
 
