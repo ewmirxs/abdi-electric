@@ -1,6 +1,6 @@
 # Engineering delivery status
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 ## Implemented in this repository
 
@@ -29,11 +29,14 @@ Last updated: 2026-12-08
 - Role-protected admin order queue with status filtering, a bounded recent-order list, totals and item counts, plus safe payment/shipment summaries; provider references and raw webhook payloads are excluded. The surface is intentionally read-only until transactional order/payment/shipping workflows are complete.
 - Admin catalog UI and role-protected product/inventory APIs support product creation, draft/publish workflow, stock adjustments, inventory movements and audit logging.
 
+- Order lifecycle implementation and test/release requirements are documented in `docs/ORDER_LIFECYCLE.md` and `docs/TESTING_AND_RELEASE.md`. These are design and release gates, not claims that the unimplemented workflows or browser tests have passed.
+
 ## Verification
 
 - GitHub Actions CI run `47936450730` on commit `d306d6e1a6decef8ee38250dffae66cdc3c8b56c` completed successfully: `npm audit --audit-level=moderate`, Prisma 7 client generation, PostgreSQL 17 migrations, seed, 35 repository tests, API/storefront TypeScript checks and production builds, production Compose validation, both Docker image builds, API startup and PostgreSQL-backed API integration tests all passed.
 - The integration suite exercises concurrent duplicate registration, guest-cart merge, catalog publication, concurrent default-address changes, checkout preview/fail-closed shipping, wishlist, RBAC, refresh rotation/replay rejection and inventory reserve/release/commit/idempotency/concurrency.
-- A generated npm workspace `package-lock.json` is committed. CI and both production Docker builds use `npm ci` against this lockfile; the final PR CI run passed through Docker image builds and PostgreSQL-backed API integration tests.
+- A generated npm workspace `package-lock.json` is committed. CI and both production Docker builds use `npm ci` against this lockfile. PR #17 CI passed clean installation, dependency audit, migrations, tests, type checks, builds, Compose validation, both Docker image builds and PostgreSQL-backed API integration tests.
+- PR #18 CI passed the order lifecycle schema migration, integration assertions for columns and indexes, idempotency uniqueness and immutable address snapshot read, plus all existing tests, type checks, builds and both production Docker image builds.
 
 ## Not verified / still required
 
@@ -42,7 +45,7 @@ Last updated: 2026-12-08
 - Shipping provider adapters, shipment creation and live tracking are not configured.
 - Password reset, email verification and reviews UI remain outstanding.
 - Complete English locale routes and translation coverage are outstanding; RTL behavior, currency/tax/shipping locale policies need review.
-- The current dependency tree passes `npm audit --audit-level=moderate`; commit the generated lockfile and switch CI/Docker installs to `npm ci` before treating dependency resolution as reproducible. SAST, DAST, threat modeling, accessibility, load tests and Core Web Vitals against staging remain outstanding.
+- The current dependency tree passes `npm audit --audit-level=moderate`. SAST, DAST, threat modeling, accessibility, load tests and Core Web Vitals against staging remain outstanding.
 - Production DNS, TLS, secrets, monitoring, alerting, backups, restore drills and external provider credentials must be configured before launch.
 
 This is an engineering foundation with working portions, not a certified or launch-ready commerce system. No real payment has been collected and no production deployment has been performed.
