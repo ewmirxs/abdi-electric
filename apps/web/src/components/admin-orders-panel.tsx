@@ -121,7 +121,7 @@ export function AdminOrdersPanel() {
               </ul>
             </div>
             {expandedAddress && <div><h3 className="text-xs font-semibold text-[#0b1b2b]">نشانی تحویل</h3>
-              <p className="mt-2 text-[11px] leading-6 text-[#5b6878]">{expandedAddress.recipient} · {expandedOrder.shippingAddress.phone || 'بدون شماره تماس'}<br />{expandedOrder.shippingAddress.line1}{expandedOrder.shippingAddress.line2 ? '، ' + expandedOrder.shippingAddress.line2 : ''}<br />{[expandedOrder.shippingAddress.city, expandedOrder.shippingAddress.region, expandedOrder.shippingAddress.postalCode, expandedOrder.shippingAddress.countryCode].filter(Boolean).join(' · ')}</p>
+              <p className="mt-2 text-[11px] leading-6 text-[#5b6878]">{expandedAddress.recipient} · {expandedAddress.phone || 'بدون شماره تماس'}<br />{expandedAddress.line1}{expandedAddress.line2 ? '، ' + expandedAddress.line2 : ''}<br />{[expandedAddress.city, expandedAddress.region, expandedAddress.postalCode, expandedAddress.countryCode].filter(Boolean).join(' · ')}</p>
             </div>}
             <div><h3 className="text-xs font-semibold text-[#0b1b2b]">ریز مبالغ</h3>
               <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
