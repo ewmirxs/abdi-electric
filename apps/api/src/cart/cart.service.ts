@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 
 const cartInclude = {
@@ -71,7 +72,7 @@ export class CartService {
     };
   }
 
-  private async lockCart(tx: any, userId: string) {
+  private async lockCart(tx: Prisma.TransactionClient, userId: string) {
     const cart = await tx.cart.upsert({
       where: { userId },
       update: {},
