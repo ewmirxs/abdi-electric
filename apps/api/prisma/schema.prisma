@@ -230,6 +230,8 @@ model Order {
   shippingAddress Address? @relation(fields:[shippingAddressId], references:[id])
   shippingAddressSnapshot Json?
   idempotencyKey String? @unique
+  requestFingerprint String?
+  shippingServiceCode String?
   reservationExpiresAt DateTime?
   items OrderItem[]
   payments Payment[]
