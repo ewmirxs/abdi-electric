@@ -133,24 +133,64 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     assert.equal(finalStock.quantity, 8);
     assert.equal(finalStock.reserved, 0);
 
+    const rollbackProduct = await prisma.product.create({
+      data: {
+        name: 'CI Rollback Fixture',
+        slug: `ci-rollback-${suffix}`,
+        description: 'Draft-only fixture for multi-SKU reservation rollback testing.',
+        status: 'DRAFT',
+        variants: {
+          create: [
+            {
+              id: `a-rollback-high-${suffix}`,
+              sku: `CI-ROLLBACK-HIGH-${suffix}`,
+              title: 'High stock',
+              attributes: {},
+              price: 100,
+              currency: 'USD',
+              weightGrams: 100,
+              inventory: { create: { quantity: 5, reserved: 0 } },
+            },
+            {
+              id: `z-rollback-low-${suffix}`,
+              sku: `CI-ROLLBACK-LOW-${suffix}`,
+              title: 'Low stock',
+              attributes: {},
+              price: 100,
+              currency: 'USD',
+              weightGrams: 100,
+              inventory: { create: { quantity: 1, reserved: 0 } },
+            },
+          ],
+        },
+      },
+      select: { variants: { select: { id: true } } },
+    });
+    const highStockVariantId = rollbackProduct.variants.find((variant) => variant.id.startsWith('a-rollback-high-')).id;
+    const lowStockVariantId = rollbackProduct.variants.find((variant) => variant.id.startsWith('z-rollback-low-')).id;
     const rollbackReferenceA = `integration-rollback-a-${suffix}`;
     const rollbackReferenceB = `integration-rollback-b-${suffix}`;
     await assert.rejects(
       prisma.$transaction(async (tx) => {
-        await inventory.reserveInTransaction(tx, variantId, 3, rollbackReferenceA);
-        await inventory.reserveInTransaction(tx, variantId, 6, rollbackReferenceB);
+        await inventory.reserveInTransaction(tx, highStockVariantId, 3, rollbackReferenceA);
+        await inventory.reserveInTransaction(tx, lowStockVariantId, 2, rollbackReferenceB);
       }),
       (error) => error.getStatus?.() === 409,
     );
-    const afterRollback = await prisma.inventory.findUnique({ where: { variantId } });
-    assert.equal(afterRollback.quantity, 8);
-    assert.equal(afterRollback.reserved, 0);
+    const afterRollback = await prisma.inventory.findMany({
+      where: { variantId: { in: [highStockVariantId, lowStockVariantId] } },
+      orderBy: { variantId: 'asc' },
+    });
+    assert.equal(afterRollback.find((item) => item.variantId === highStockVariantId).quantity, 5);
+    assert.equal(afterRollback.find((item) => item.variantId === highStockVariantId).reserved, 0);
+    assert.equal(afterRollback.find((item) => item.variantId === lowStockVariantId).quantity, 1);
+    assert.equal(afterRollback.find((item) => item.variantId === lowStockVariantId).reserved, 0);
     const rolledBackMovements = await prisma.inventoryMovement.count({
       where: {
         idempotencyKey: {
           in: [
-            `${variantId}:RESERVATION:${rollbackReferenceA}`,
-            `${variantId}:RESERVATION:${rollbackReferenceB}`,
+            `${highStockVariantId}:RESERVATION:${rollbackReferenceA}`,
+            `${lowStockVariantId}:RESERVATION:${rollbackReferenceB}`,
           ],
         },
       },
