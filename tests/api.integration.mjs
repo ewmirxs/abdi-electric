@@ -324,6 +324,62 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   assert.equal(adminOrders.status, 200);
   assert.deepEqual(adminOrders.data, []);
 
+  const lifecyclePrisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  let placedOrder;
+  try {
+    const customer = await lifecyclePrisma.user.findUnique({
+      where: { email: customerEmail },
+      select: { id: true },
+    });
+    assert.ok(customer);
+    placedOrder = await lifecyclePrisma.order.create({
+      data: {
+        number: `AE-CI-${suffix}`,
+        userId: customer.id,
+        email: customerEmail,
+        currency: 'USD',
+        subtotal: 24690,
+        grandTotal: 24690,
+        shippingAddressId: address.data.id,
+        shippingAddressSnapshot: {
+          recipient: 'CI Customer',
+          line1: '1 Integration Test Street',
+          city: 'Tehran',
+          postalCode: '1234567890',
+          countryCode: 'IR',
+        },
+        idempotencyKey: `checkout-ci-${suffix}`,
+        reservationExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+    });
+    await assert.rejects(
+      lifecyclePrisma.order.create({
+        data: {
+          number: `AE-CI-DUP-${suffix}`,
+          userId: customer.id,
+          email: customerEmail,
+          currency: 'USD',
+          subtotal: 24690,
+          grandTotal: 24690,
+          idempotencyKey: `checkout-ci-${suffix}`,
+        },
+      }),
+      (error) => error.code === 'P2002',
+    );
+  } finally {
+    await lifecyclePrisma.$disconnect();
+  }
+
+  const orderDetail = await call(`/orders/${placedOrder.number}`, {
+    token: customerToken,
+  });
+  assert.equal(orderDetail.status, 200);
+  assert.equal(orderDetail.data.shippingAddressSnapshot.recipient, 'CI Customer');
+  assert.equal(orderDetail.data.shippingAddressSnapshot.line1, '1 Integration Test Street');
+  assert.ok(orderDetail.data.reservationExpiresAt === undefined || orderDetail.data.reservationExpiresAt === null);
+
   const rotated = await call('/auth/refresh', {
     method: 'POST', cookie: refreshCookie,
   });
