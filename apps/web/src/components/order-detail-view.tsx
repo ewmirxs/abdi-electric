@@ -9,7 +9,7 @@ import { getErrorMessage, ordersApi, type CustomerOrder } from '@/lib/store-api'
 import { formatStoreMoney } from '@/lib/money';
 
 const orderStatus: Record<string, string> = {
-  PENDING: 'در انتظار تأیید', PAYMENT_PENDING: 'در انتظار پرداخت', PAID: 'پرداخت‌شده',
+  PENDING: 'در انتظار تأیید', PAYMENT_PENDING: 'در انتظار پرداخت', PAYMENT_REVIEW: 'نیازمند بررسی پرداخت', PAID: 'پرداخت‌شده',
   PROCESSING: 'در حال آماده‌سازی', SHIPPED: 'ارسال‌شده', DELIVERED: 'تحویل‌شده',
   CANCELLED: 'لغوشده', REFUNDED: 'مستردشده',
 };
