@@ -178,16 +178,31 @@ export class PaymentWebhookService {
     }
 
     if (event.status === 'REFUNDED') {
-      if (
+      if (order.status === 'PAYMENT_PENDING') {
+        // A refund is definitive: release the still-held reservation without ever committing a sale.
+        for (const item of order.items) {
+          if (!item.variantId) throw new ConflictException('Order item has no inventory variant for refund release');
+          await this.inventory.releaseInTransaction(tx, item.variantId, item.quantity, order.id);
+        }
+        await tx.payment.update({ where: { id: payment.id }, data: { status: 'REFUNDED' } });
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: 'REFUNDED', reservationExpiresAt: null, reservationLeaseUntil: null },
+        });
+      } else if (
         payment.status === 'SUCCEEDED' ||
         order.status === 'PAYMENT_REVIEW' ||
         order.status === 'PAID' ||
         order.status === 'PROCESSING' ||
         order.status === 'SHIPPED' ||
-        order.status === 'DELIVERED'
+        order.status === 'DELIVERED' ||
+        order.status === 'CANCELLED'
       ) {
         await tx.payment.update({ where: { id: payment.id }, data: { status: 'REFUNDED' } });
-        await tx.order.update({ where: { id: order.id }, data: { status: 'REFUNDED' } });
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: 'REFUNDED', reservationExpiresAt: null, reservationLeaseUntil: null },
+        });
       }
       return true;
     }
