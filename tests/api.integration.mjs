@@ -305,6 +305,19 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   assert.equal(customerCart.data.items[0].quantity, 2);
   assert.equal(customerCart.data.items[0].lineTotal, 24690);
 
+  const concurrentCartAdds = await Promise.all([
+    call('/cart/items', { method: 'POST', token: customerToken, body: { variantId, quantity: 1 } }),
+    call('/cart/items', { method: 'POST', token: customerToken, body: { variantId, quantity: 1 } }),
+  ]);
+  assert.ok(concurrentCartAdds.every((result) => result.status === 200));
+  const afterConcurrentAdds = await call('/cart', { token: customerToken });
+  assert.equal(afterConcurrentAdds.data.items[0].quantity, 4);
+  const resetCartQuantity = await call(`/cart/items/${variantId}`, {
+    method: 'PATCH', token: customerToken, body: { quantity: 2 },
+  });
+  assert.equal(resetCartQuantity.status, 200);
+  assert.equal(resetCartQuantity.data.items[0].quantity, 2);
+
   const address = await call('/addresses', {
     method: 'POST',
     token: customerToken,
