@@ -233,6 +233,7 @@ model Order {
   idempotencyKey String? @unique
   requestFingerprint String?
   shippingServiceCode String?
+  shippingServiceName String?
   reservationExpiresAt DateTime?
   reservationLeaseUntil DateTime?
   items OrderItem[]
