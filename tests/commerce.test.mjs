@@ -436,3 +436,20 @@ test('database, admin form and storefront share the IRT default currency convent
   assert.match(form, /currency: 'IRT'/);
   assert.match(form, /قیمت \(واحد خرد ارز\)/);
 });
+
+
+test('payment webhook infrastructure verifies raw signatures and deduplicates provider events', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const main = await readFile(new URL('../apps/api/src/main.ts', import.meta.url), 'utf8');
+  const controller = await readFile(new URL('../apps/api/src/payments/payment-webhook.controller.ts', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../apps/api/src/payments/payment-webhook.service.ts', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../apps/api/prisma/schema.prisma', import.meta.url), 'utf8');
+  assert.match(main, /rawBody: true/);
+  assert.match(controller, /x-payment-signature/);
+  assert.match(controller, /request\.rawBody/);
+  assert.match(service, /verifyWebhook\(rawBody, signature\)/);
+  assert.match(service, /Payment event identifier was reused with different event data/);
+  assert.match(service, /processPendingForPayment/);
+  assert.match(schema, /@@unique\(\[provider,eventId\]\)/);
+  assert.match(schema, /PAYMENT_REVIEW/);
+});
