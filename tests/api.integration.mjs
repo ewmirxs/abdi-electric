@@ -598,6 +598,51 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     assert.equal(stockAfterFailure.quantity, 7);
     assert.equal(stockAfterFailure.reserved, 0);
 
+    const refundOrder = await webhookPrisma.order.create({
+      data: {
+        number: `AE-CI-REFUND-${suffix}`,
+        userId: successOrder.userId,
+        email: customerEmail,
+        status: 'PAYMENT_PENDING',
+        currency: 'USD',
+        subtotal: 12345,
+        grandTotal: 12345,
+        shippingAddressId: address.data.id,
+        shippingAddressSnapshot: {
+          recipient: 'CI Customer', line1: '1 Integration Test Street',
+          city: 'Tehran', postalCode: '1234567890', countryCode: 'IR',
+        },
+        idempotencyKey: `ci-refund-order-${suffix}`,
+        items: { create: [{ variantId, sku: `CI-${suffix}`, title: 'CI Product', quantity: 1, unitPrice: 12345, total: 12345 }] },
+        payments: {
+          create: {
+            provider: fakeProvider.name,
+            providerReference: `ci-intent-refund-${suffix}`,
+            status: 'INITIATED',
+            amount: 12345,
+            currency: 'USD',
+            idempotencyKey: `ci-refund-payment-${suffix}`,
+          },
+        },
+      },
+      include: { payments: true },
+    });
+    await webhookInventory.reserve(variantId, 1, refundOrder.id);
+    const refundEvent = {
+      eventId: `ci-event-refund-${suffix}`,
+      paymentReference: `ci-intent-refund-${suffix}`,
+      status: 'REFUNDED',
+      amount: 12345,
+      currency: 'USD',
+    };
+    await webhooks.handle(Buffer.from(JSON.stringify(refundEvent)), 'ci-valid-signature');
+    const refundedOrder = await webhookPrisma.order.findUnique({ where: { id: refundOrder.id } });
+    const refundedPayment = await webhookPrisma.payment.findUnique({ where: { id: refundOrder.payments[0].id } });
+    assert.equal(refundedOrder.status, 'REFUNDED');
+    assert.equal(refundedPayment.status, 'REFUNDED');
+    const stockAfterRefund = await webhookPrisma.inventory.findUnique({ where: { variantId } });
+    assert.equal(stockAfterRefund.reserved, 0);
+
     const lateOrder = await webhookPrisma.order.create({
       data: {
         number: `AE-CI-LATE-${suffix}`,
