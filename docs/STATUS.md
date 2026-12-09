@@ -41,7 +41,7 @@ Last updated: 2026-12-09
 ## Not verified / still required
 
 - Browser-level Playwright E2E tests, accessibility checks and real-device/browser testing remain outstanding.
-- Order placement is implemented but disabled by default. The environment flags `CHECKOUT_ORDER_PLACEMENT_ENABLED`, `PAYMENT_WEBHOOKS_ENABLED` and `ORDER_RESERVATION_EXPIRY_ENABLED` must all be enabled, and real payment/shipping adapters must replace the unconfigured providers. No real provider is currently configured and no payment has been collected.
+- Order placement is implemented but disabled by default. The environment flags `CHECKOUT_ORDER_PLACEMENT_ENABLED`, `PAYMENT_WEBHOOKS_ENABLED` and `ORDER_RESERVATION_EXPIRY_ENABLED` and `CURRENCY_POLICY_APPROVED` must all be enabled, the currency policy is approved, and real payment/shipping adapters must replace the unconfigured providers. No real provider is currently configured and no payment has been collected.
 - Shipping provider adapters, shipment creation and live tracking are not configured.
 - Password reset, email verification and reviews UI remain outstanding.
 - Complete English locale routes and translation coverage are outstanding; RTL behavior, currency/tax/shipping locale policies need review.

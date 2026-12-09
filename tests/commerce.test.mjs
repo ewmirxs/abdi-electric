@@ -467,3 +467,17 @@ test('reservation expiry uses durable leases and provider reconciliation before 
   assert.match(provider, /cancelIntent\(/);
   assert.match(schema, /reservationLeaseUntil DateTime\?/);
 });
+
+
+test('production checkout gates are explicit, disabled by default and passed into the API container', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const checkout = await readFile(new URL('../apps/api/src/checkout/checkout.service.ts', import.meta.url), 'utf8');
+  const compose = await readFile(new URL('../compose.production.yaml', import.meta.url), 'utf8');
+  const env = await readFile(new URL('../.env.example', import.meta.url), 'utf8');
+  assert.match(checkout, /CURRENCY_POLICY_APPROVED === 'true'/);
+  assert.match(compose, /CHECKOUT_ORDER_PLACEMENT_ENABLED: \$\{CHECKOUT_ORDER_PLACEMENT_ENABLED:-false\}/);
+  assert.match(compose, /PAYMENT_WEBHOOKS_ENABLED: \$\{PAYMENT_WEBHOOKS_ENABLED:-false\}/);
+  assert.match(compose, /ORDER_RESERVATION_EXPIRY_ENABLED: \$\{ORDER_RESERVATION_EXPIRY_ENABLED:-false\}/);
+  assert.match(compose, /CURRENCY_POLICY_APPROVED: \$\{CURRENCY_POLICY_APPROVED:-false\}/);
+  assert.match(env, /CURRENCY_POLICY_APPROVED=false/);
+});
