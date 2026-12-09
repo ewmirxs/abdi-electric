@@ -34,6 +34,7 @@ export class AdminOrdersService {
           take: 3,
           select: { id: true, provider: true, status: true, amount: true, currency: true, createdAt: true },
         },
+        shippingAddressSnapshot: true,
         shipments: {
           orderBy: { shippedAt: 'desc' },
           take: 3,
