@@ -52,6 +52,7 @@ services:
       PAYMENT_WEBHOOKS_ENABLED: ${PAYMENT_WEBHOOKS_ENABLED:-false}
       ORDER_RESERVATION_EXPIRY_ENABLED: ${ORDER_RESERVATION_EXPIRY_ENABLED:-false}
       CURRENCY_POLICY_APPROVED: ${CURRENCY_POLICY_APPROVED:-false}
+      TAX_POLICY_APPROVED: ${TAX_POLICY_APPROVED:-false}
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
