@@ -12,6 +12,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma.service';
 import { InventoryService } from '../inventory/inventory.service';
 import type { PaymentProvider, PaymentIntent } from '../payments/payment-provider';
+import { PaymentWebhookService } from '../payments/payment-webhook.service';
 import type { ShippingProvider, ShippingRate } from '../shipping/shipping-provider';
 
 @Injectable()
@@ -21,6 +22,7 @@ export class CheckoutService {
     private readonly inventory: InventoryService,
     @Inject('SHIPPING_PROVIDER') private readonly shipping: ShippingProvider,
     @Inject('PAYMENT_PROVIDER') private readonly payment: PaymentProvider,
+    private readonly paymentWebhooks: PaymentWebhookService,
   ) {}
 
   private async context(
@@ -262,6 +264,8 @@ export class CheckoutService {
       },
       select: { provider: true, providerReference: true, status: true, amount: true, currency: true },
     });
+    await this.paymentWebhooks.processPendingForPayment(payment.id);
+    const finalPayment = await this.prisma.payment.findUnique({ where: { id: payment.id } });
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       select: { number: true, status: true, currency: true, grandTotal: true },
@@ -271,7 +275,7 @@ export class CheckoutService {
       payment: {
         provider: updated.provider,
         reference: updated.providerReference,
-        status: updated.status,
+        status: finalPayment?.status ?? updated.status,
         amount: updated.amount,
         currency: updated.currency,
         redirectUrl: intent.redirectUrl,
