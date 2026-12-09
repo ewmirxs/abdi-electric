@@ -71,6 +71,17 @@ export class CartService {
     };
   }
 
+  private async lockCart(tx: any, userId: string) {
+    const cart = await tx.cart.upsert({
+      where: { userId },
+      update: {},
+      create: { userId },
+      select: { id: true },
+    });
+    await tx.$queryRaw`SELECT "id" FROM "Cart" WHERE "id" = ${cart.id} FOR UPDATE`;
+    return cart.id as string;
+  }
+
   async get(userId: string) {
     const cart = await this.prisma.cart.upsert({
       where: { userId },
@@ -95,14 +106,9 @@ export class CartService {
         });
         if (!variant) throw new NotFoundException('Product variant not found');
 
-        const currentCart = await tx.cart.upsert({
-          where: { userId },
-          update: {},
-          create: { userId },
-          select: { id: true },
-        });
+        const currentCartId = await this.lockCart(tx, userId);
         const key = {
-          cartId_variantId: { cartId: currentCart.id, variantId },
+          cartId_variantId: { cartId: currentCartId, variantId },
         };
         const existing = await tx.cartItem.findUnique({ where: key });
         if (existing && existing.quantity + quantity > 99) {
@@ -110,11 +116,11 @@ export class CartService {
         }
         await tx.cartItem.upsert({
           where: key,
-          create: { cartId: currentCart.id, variantId, quantity },
+          create: { cartId: currentCartId, variantId, quantity },
           update: { quantity: { increment: quantity } },
         });
         return tx.cart.findUnique({
-          where: { id: currentCart.id },
+          where: { id: currentCartId },
           include: cartInclude,
         });
       });
@@ -134,31 +140,30 @@ export class CartService {
 
   async setQuantity(userId: string, variantId: string, quantity: number) {
     this.assertQuantity(quantity);
-    const cart = await this.prisma.cart.findUnique({ where: { userId }, select: { id: true } });
-    if (!cart) throw new NotFoundException('Cart item not found');
-    const result = await this.prisma.cartItem.updateMany({
-      where: { cartId: cart.id, variantId },
-      data: { quantity },
+    await this.prisma.$transaction(async (tx) => {
+      const cartId = await this.lockCart(tx, userId);
+      const result = await tx.cartItem.updateMany({
+        where: { cartId, variantId },
+        data: { quantity },
+      });
+      if (result.count !== 1) throw new NotFoundException('Cart item not found');
     });
-    if (result.count !== 1) throw new NotFoundException('Cart item not found');
     return this.get(userId);
   }
 
   async remove(userId: string, variantId: string) {
-    const cart = await this.prisma.cart.findUnique({ where: { userId }, select: { id: true } });
-    if (cart) {
-      await this.prisma.cartItem.deleteMany({
-        where: { cartId: cart.id, variantId },
-      });
-    }
+    await this.prisma.$transaction(async (tx) => {
+      const cartId = await this.lockCart(tx, userId);
+      await tx.cartItem.deleteMany({ where: { cartId, variantId } });
+    });
     return this.get(userId);
   }
 
   async clear(userId: string) {
-    const cart = await this.prisma.cart.findUnique({ where: { userId }, select: { id: true } });
-    if (cart) {
-      await this.prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
-    }
+    await this.prisma.$transaction(async (tx) => {
+      const cartId = await this.lockCart(tx, userId);
+      await tx.cartItem.deleteMany({ where: { cartId } });
+    });
     return this.get(userId);
   }
 
@@ -252,21 +257,19 @@ export class CartService {
         where: { id: guest.id, tokenHash },
       });
       if (claimed.count !== 1) return;
-      const userCart = await tx.cart.upsert({
-        where: { userId }, update: {}, create: { userId }, select: { id: true },
-      });
+      const userCartId = await this.lockCart(tx, userId);
       for (const item of guest.items) {
         const validVariant = await tx.productVariant.findFirst({
           where: { id: item.variantId, isActive: true, product: { status: 'PUBLISHED' } },
           select: { id: true },
         });
         if (!validVariant) continue;
-        const key = { cartId_variantId: { cartId: userCart.id, variantId: item.variantId } };
+        const key = { cartId_variantId: { cartId: userCartId, variantId: item.variantId } };
         const existing = await tx.cartItem.findUnique({ where: key });
         const quantity = Math.min(99, item.quantity + (existing?.quantity ?? 0));
         await tx.cartItem.upsert({
           where: key,
-          create: { cartId: userCart.id, variantId: item.variantId, quantity },
+          create: { cartId: userCartId, variantId: item.variantId, quantity },
           update: { quantity },
         });
       }
