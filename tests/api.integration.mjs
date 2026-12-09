@@ -132,6 +132,31 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     const finalStock = await prisma.inventory.findUnique({ where: { variantId } });
     assert.equal(finalStock.quantity, 8);
     assert.equal(finalStock.reserved, 0);
+
+    const lifecycleColumns = await prisma.$queryRaw`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'Order'
+        AND column_name IN ('idempotencyKey', 'shippingAddressSnapshot', 'reservationExpiresAt')
+      ORDER BY column_name
+    `;
+    assert.deepEqual(
+      lifecycleColumns.map((column) => column.column_name),
+      ['idempotencyKey', 'reservationExpiresAt', 'shippingAddressSnapshot'],
+    );
+    const lifecycleIndexes = await prisma.$queryRaw`
+      SELECT indexname
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND tablename = 'Order'
+        AND indexname IN ('Order_idempotencyKey_key', 'Order_status_reservationExpiresAt_idx')
+      ORDER BY indexname
+    `;
+    assert.deepEqual(
+      lifecycleIndexes.map((index) => index.indexname),
+      ['Order_idempotencyKey_key', 'Order_status_reservationExpiresAt_idx'],
+    );
   } finally {
     await prisma.$disconnect();
   }
