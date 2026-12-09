@@ -132,6 +132,31 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     const finalStock = await prisma.inventory.findUnique({ where: { variantId } });
     assert.equal(finalStock.quantity, 8);
     assert.equal(finalStock.reserved, 0);
+
+    const lifecycleColumns = await prisma.$queryRaw`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'Order'
+        AND column_name IN ('idempotencyKey', 'shippingAddressSnapshot', 'reservationExpiresAt')
+      ORDER BY column_name
+    `;
+    assert.deepEqual(
+      lifecycleColumns.map((column) => column.column_name),
+      ['idempotencyKey', 'reservationExpiresAt', 'shippingAddressSnapshot'],
+    );
+    const lifecycleIndexes = await prisma.$queryRaw`
+      SELECT indexname
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND tablename = 'Order'
+        AND indexname IN ('Order_idempotencyKey_key', 'Order_status_reservationExpiresAt_idx')
+      ORDER BY indexname
+    `;
+    assert.deepEqual(
+      lifecycleIndexes.map((index) => index.indexname),
+      ['Order_idempotencyKey_key', 'Order_status_reservationExpiresAt_idx'],
+    );
   } finally {
     await prisma.$disconnect();
   }
@@ -298,6 +323,61 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   const adminOrders = await call('/admin/orders', { token: adminToken });
   assert.equal(adminOrders.status, 200);
   assert.deepEqual(adminOrders.data, []);
+
+  const lifecyclePrisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  let placedOrder;
+  try {
+    const customer = await lifecyclePrisma.user.findUnique({
+      where: { email: customerEmail },
+      select: { id: true },
+    });
+    assert.ok(customer);
+    placedOrder = await lifecyclePrisma.order.create({
+      data: {
+        number: `AE-CI-${suffix}`,
+        userId: customer.id,
+        email: customerEmail,
+        currency: 'USD',
+        subtotal: 24690,
+        grandTotal: 24690,
+        shippingAddressId: address.data.id,
+        shippingAddressSnapshot: {
+          recipient: 'CI Customer',
+          line1: '1 Integration Test Street',
+          city: 'Tehran',
+          postalCode: '1234567890',
+          countryCode: 'IR',
+        },
+        idempotencyKey: `checkout-ci-${suffix}`,
+        reservationExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+    });
+    await assert.rejects(
+      lifecyclePrisma.order.create({
+        data: {
+          number: `AE-CI-DUP-${suffix}`,
+          userId: customer.id,
+          email: customerEmail,
+          currency: 'USD',
+          subtotal: 24690,
+          grandTotal: 24690,
+          idempotencyKey: `checkout-ci-${suffix}`,
+        },
+      }),
+      (error) => error.code === 'P2002',
+    );
+  } finally {
+    await lifecyclePrisma.$disconnect();
+  }
+
+  const orderDetail = await call(`/orders/${placedOrder.number}`, {
+    token: customerToken,
+  });
+  assert.equal(orderDetail.status, 200);
+  assert.equal(orderDetail.data.shippingAddressSnapshot.recipient, 'CI Customer');
+  assert.equal(orderDetail.data.shippingAddressSnapshot.line1, '1 Integration Test Street');
 
   const rotated = await call('/auth/refresh', {
     method: 'POST', cookie: refreshCookie,

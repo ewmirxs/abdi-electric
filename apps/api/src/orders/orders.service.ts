@@ -12,6 +12,7 @@ const orderSelect = {
   taxTotal: true,
   grandTotal: true,
   createdAt: true,
+  shippingAddressSnapshot: true,
   items: {
     select: { id: true, sku: true, title: true, quantity: true, unitPrice: true, total: true },
   },

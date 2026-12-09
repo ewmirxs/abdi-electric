@@ -33,12 +33,12 @@ Last updated: 2026-12-08
 
 - GitHub Actions CI run `47936450730` on commit `d306d6e1a6decef8ee38250dffae66cdc3c8b56c` completed successfully: `npm audit --audit-level=moderate`, Prisma 7 client generation, PostgreSQL 17 migrations, seed, 35 repository tests, API/storefront TypeScript checks and production builds, production Compose validation, both Docker image builds, API startup and PostgreSQL-backed API integration tests all passed.
 - The integration suite exercises concurrent duplicate registration, guest-cart merge, catalog publication, concurrent default-address changes, checkout preview/fail-closed shipping, wishlist, RBAC, refresh rotation/replay rejection and inventory reserve/release/commit/idempotency/concurrency.
-- A generated npm workspace `package-lock.json` is committed. CI and both production Docker builds use `npm ci` against this lockfile.
+- A generated npm workspace `package-lock.json` is committed. CI and both production Docker builds use `npm ci` against this lockfile; the final PR CI run passed through Docker image builds and PostgreSQL-backed API integration tests.
 
 ## Not verified / still required
 
 - Browser-level Playwright E2E tests, accessibility checks and real-device/browser testing remain outstanding.
-- Checkout does not create orders; payment collection, signed webhook handling, reconciliation, refunds and failure recovery are not implemented.
+- Checkout does not create orders; payment collection, signed webhook handling, reconciliation, refunds and failure recovery are not implemented. The order schema now has nullable idempotency, immutable address-snapshot and reservation-expiry fields as groundwork only; no route consumes them yet.
 - Shipping provider adapters, shipment creation and live tracking are not configured.
 - Password reset, email verification and reviews UI remain outstanding.
 - Complete English locale routes and translation coverage are outstanding; RTL behavior, currency/tax/shipping locale policies need review.
