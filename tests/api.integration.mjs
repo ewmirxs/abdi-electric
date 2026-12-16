@@ -500,13 +500,16 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     const replay = await checkout.placeOrder(customer.id, placementInput);
     assert.equal(replay.order.number, firstPlacement.order.number);
     selectedServiceName = 'CI Ground Renamed';
-    await assert.rejects(
-      checkout.placeOrder(customer.id, placementInput),
-      (error) => error.getStatus?.() === 409,
-    );
+    const replayAfterProviderLabelChange = await checkout.placeOrder(customer.id, placementInput);
+    assert.equal(replayAfterProviderLabelChange.order.number, firstPlacement.order.number);
+    const immutableShippingSnapshot = await checkoutPrisma.order.findUnique({
+      where: { id: checkoutPlacedOrder.id },
+      select: { shippingServiceName: true },
+    });
+    assert.equal(immutableShippingSnapshot.shippingServiceName, 'CI Ground');
     assert.equal(await checkoutPrisma.order.count({ where: { idempotencyKey: placementInput.idempotencyKey } }), 1);
     assert.equal(await checkoutPrisma.payment.count({ where: { orderId: checkoutPlacedOrder.id } }), 1);
-    assert.equal(paymentIntentCalls, 2);
+    assert.equal(paymentIntentCalls, 3);
     await assert.rejects(
       checkout.placeOrder(customer.id, { ...placementInput, shippingServiceCode: 'CI-OTHER' }),
       (error) => error.getStatus?.() === 409,
