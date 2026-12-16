@@ -25,5 +25,6 @@
 - [ ] Implement and run Playwright end-to-end suites
 - [x] Run npm dependency audit with moderate severity threshold
 - [x] Commit generated package-lock.json and switch CI/Docker installs to npm ci
-- [ ] Run SAST/DAST, accessibility and performance audits
+- [x] Add scheduled and pull-request CodeQL SAST analysis for JavaScript/TypeScript (security-extended queries)
+- [ ] Run DAST, independent security review, accessibility and performance audits
 - [ ] Deploy to a real staging environment and verify backups/restore
