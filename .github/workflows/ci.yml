@@ -101,6 +101,12 @@ jobs:
       - name: Run PostgreSQL-backed API integration tests
         run: node --test tests/api.integration.mjs
 
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Run storefront browser smoke tests
+        run: npm run test:e2e
+
       - name: Stop API
         if: always()
         run: |

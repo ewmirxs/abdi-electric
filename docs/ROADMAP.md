@@ -22,7 +22,8 @@
 - [ ] Complete remaining admin management and reporting surfaces
 - [x] Add PostgreSQL-backed API integration tests for authentication, cart merge, catalog, addresses, checkout fail-closed behavior, webhook success/failure/refund/replay, reservation expiry/reconciliation, wishlist, RBAC, refresh rotation and concurrent inventory
 - [x] Define Playwright journeys, API test matrix and production release gates (`docs/TESTING_AND_RELEASE.md`)
-- [ ] Implement and run Playwright end-to-end suites
+- [x] Add Playwright storefront smoke tests for homepage, catalog, account, cart and mobile RTL navigation
+- [ ] Complete Playwright customer authentication/cart/checkout, payment and admin fulfillment journeys
 - [x] Run npm dependency audit with moderate severity threshold
 - [x] Commit generated package-lock.json and switch CI/Docker installs to npm ci
 - [x] Add scheduled and pull-request CodeQL SAST analysis for JavaScript/TypeScript (security-extended queries)

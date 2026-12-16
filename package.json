@@ -15,13 +15,15 @@
     "db:migrate": "npm run db:migrate --workspace @commerce/api",
     "db:seed": "npm run db:seed --workspace @commerce/api",
     "verify": "npm run test && npm run build --workspace @commerce/shared",
-    "db:deploy": "npm run db:deploy --workspace @commerce/api"
+    "db:deploy": "npm run db:deploy --workspace @commerce/api",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "@playwright/test": "1.66.0"
   },
   "overrides": {
     "@prisma/config": {
