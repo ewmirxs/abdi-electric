@@ -142,6 +142,7 @@ export function AdminOrdersPanel() {
                 </li>)}
               </ul>
             </div>
+            {expandedOrder.shippingServiceName && <p className="text-[11px] text-[#5b6878]">روش ارسال: {expandedOrder.shippingServiceName}</p>}
             {expandedAddress && <div><h3 className="text-xs font-semibold text-[#0b1b2b]">نشانی تحویل</h3>
               <p className="mt-2 text-[11px] leading-6 text-[#5b6878]">{expandedAddress.recipient} · {expandedAddress.phone || 'بدون شماره تماس'}<br />{expandedAddress.line1}{expandedAddress.line2 ? '، ' + expandedAddress.line2 : ''}<br />{[expandedAddress.city, expandedAddress.region, expandedAddress.postalCode, expandedAddress.countryCode].filter(Boolean).join(' · ')}</p>
             </div>}

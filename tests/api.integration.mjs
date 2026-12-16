@@ -439,6 +439,8 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
         subtotal: 24690,
         grandTotal: 24690,
         shippingAddressId: address.data.id,
+        shippingServiceCode: 'CI-TEST-ECONOMY',
+        shippingServiceName: 'CI Economy Delivery',
         shippingAddressSnapshot: {
           recipient: 'CI Customer',
           line1: '1 Integration Test Street',
@@ -474,6 +476,8 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   assert.equal(orderDetail.status, 200);
   assert.equal(orderDetail.data.shippingAddressSnapshot.recipient, 'CI Customer');
   assert.equal(orderDetail.data.shippingAddressSnapshot.line1, '1 Integration Test Street');
+  assert.equal(orderDetail.data.shippingServiceCode, 'CI-TEST-ECONOMY');
+  assert.equal(orderDetail.data.shippingServiceName, 'CI Economy Delivery');
 
   const webhookPrisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),

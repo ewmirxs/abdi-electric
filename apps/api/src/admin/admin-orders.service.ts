@@ -68,6 +68,8 @@ export class AdminOrdersService {
           select: { id: true, provider: true, status: true, amount: true, currency: true, createdAt: true },
         },
         shippingAddressSnapshot: true,
+        shippingServiceCode: true,
+        shippingServiceName: true,
         shipments: {
           orderBy: { shippedAt: 'desc' },
           select: { id: true, provider: true, trackingNumber: true, trackingUrl: true, status: true, shippedAt: true, deliveredAt: true },
