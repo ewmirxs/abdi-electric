@@ -169,23 +169,28 @@ export class CartService {
   }
 
 
-  async getGuest(tokenHash: string) {
+  private async ensureGuestCart(tokenHash: string) {
     const now = new Date();
-    let guest = await this.prisma.guestCart.findUnique({ where: { tokenHash } });
-    if (guest && guest.expiresAt <= now) {
-      await this.prisma.guestCart.delete({ where: { id: guest.id } });
-      guest = null;
+    const expiresAt = new Date(now.getTime() + 30 * 86400_000);
+    const existing = await this.prisma.guestCart.findUnique({
+      where: { tokenHash },
+      select: { id: true, expiresAt: true },
+    });
+    if (existing && existing.expiresAt <= now) {
+      // Delete expired contents before reusing the browser's still-present cookie.
+      await this.prisma.guestCart.deleteMany({ where: { id: existing.id } });
     }
-    if (!guest) {
-      guest = await this.prisma.guestCart.create({
-        data: { tokenHash, expiresAt: new Date(now.getTime() + 30 * 86400_000) },
-      });
-    } else {
-      guest = await this.prisma.guestCart.update({
-        where: { id: guest.id },
-        data: { expiresAt: new Date(now.getTime() + 30 * 86400_000) },
-      });
-    }
+    // Upsert makes first access safe when multiple requests arrive before a cart exists.
+    return this.prisma.guestCart.upsert({
+      where: { tokenHash },
+      update: { expiresAt },
+      create: { tokenHash, expiresAt },
+      select: { id: true },
+    });
+  }
+
+  async getGuest(tokenHash: string) {
+    const guest = await this.ensureGuestCart(tokenHash);
     const cart = await this.prisma.guestCart.findUnique({
       where: { id: guest.id },
       include: { items: { ...cartInclude.items } },
@@ -196,22 +201,30 @@ export class CartService {
 
   async addGuest(tokenHash: string, variantId: string, quantity: number) {
     this.assertQuantity(quantity);
-    const cart = await this.prisma.guestCart.findUnique({ where: { tokenHash } });
-    if (!cart || cart.expiresAt <= new Date()) throw new NotFoundException('Guest cart expired');
+    const guest = await this.ensureGuestCart(tokenHash);
     await this.prisma.$transaction(async (tx) => {
+      // Serialize guest-cart mutations so parallel increments cannot exceed the line limit.
+      await tx.$queryRaw`SELECT "id" FROM "GuestCart" WHERE "id" = ${guest.id} FOR UPDATE`;
+      const current = await tx.guestCart.findUnique({
+        where: { id: guest.id },
+        select: { expiresAt: true },
+      });
+      if (!current || current.expiresAt <= new Date()) {
+        throw new NotFoundException('Guest cart expired');
+      }
       const variant = await tx.productVariant.findFirst({
         where: { id: variantId, isActive: true, product: { status: 'PUBLISHED' } },
         select: { id: true },
       });
       if (!variant) throw new NotFoundException('Product variant not found');
-      const key = { cartId_variantId: { cartId: cart.id, variantId } };
+      const key = { cartId_variantId: { cartId: guest.id, variantId } };
       const existing = await tx.guestCartItem.findUnique({ where: key });
       if (existing && existing.quantity + quantity > 99) {
         throw new BadRequestException('A cart line cannot exceed 99 units');
       }
       await tx.guestCartItem.upsert({
         where: key,
-        create: { cartId: cart.id, variantId, quantity },
+        create: { cartId: guest.id, variantId, quantity },
         update: { quantity: { increment: quantity } },
       });
     });
