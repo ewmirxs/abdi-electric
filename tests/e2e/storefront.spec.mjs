@@ -33,3 +33,27 @@ test('mobile storefront keeps the brand and cart navigation accessible', async (
   await expect(page.getByRole('link', { name: 'ABDI ELECTRIC - صفحه اصلی' })).toBeVisible();
   await expect(page.locator('header').getByRole('link', { name: 'سبد خرید' })).toBeVisible();
 });
+
+
+test('customer can register, see the authenticated account and sign out', async ({ page }, testInfo) => {
+  const email = `playwright-${Date.now()}-${testInfo.workerIndex}@example.test`;
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'ثبت‌نام', exact: true }).click();
+  await page.getByLabel('نام', { exact: true }).fill('Playwright');
+  await page.getByLabel('نام خانوادگی', { exact: true }).fill('Customer');
+  await page.getByLabel('ایمیل', { exact: true }).fill(email);
+  await page.getByLabel('رمز عبور', { exact: true }).fill('E2e!SecurePass2026');
+  await page.getByLabel('تکرار رمز عبور', { exact: true }).fill('E2e!SecurePass2026');
+  await page.getByRole('button', { name: 'ساخت حساب', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'حساب کاربری' })).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'خروج', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('از حساب خود خارج شدید.');
+});
+
+test('checkout prompts a guest to authenticate before continuing', async ({ page }) => {
+  await page.goto('/checkout');
+  await expect(page.getByRole('heading', { name: 'برای ادامه تسویه وارد حساب شوید' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ورود یا ثبت‌نام' })).toHaveAttribute('href', '/account');
+});
