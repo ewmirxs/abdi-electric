@@ -439,7 +439,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
       return [{ serviceCode: 'CI-GROUND', serviceName: 'CI Ground', amount: 500, currency: input.currency, estimatedDays: 3 }];
     },
   };
-  let placedOrder;
+  let checkoutPlacedOrder;
   try {
     process.env.CHECKOUT_ORDER_PLACEMENT_ENABLED = 'true';
     process.env.PAYMENT_WEBHOOKS_ENABLED = 'true';
@@ -477,14 +477,14 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     assert.ok(firstPlacement.order?.number);
     assert.equal(firstPlacement.order.status, 'PAYMENT_PENDING');
     assert.equal(firstPlacement.payment.status, 'INITIATED');
-    placedOrder = await checkoutPrisma.order.findUnique({
+    checkoutPlacedOrder = await checkoutPrisma.order.findUnique({
       where: { number: firstPlacement.order.number },
       include: { items: true, payments: true },
     });
-    assert.equal(placedOrder.items.length, 1);
-    assert.equal(placedOrder.items[0].quantity, requestedQuantity);
-    assert.equal(placedOrder.shippingAddressSnapshot.recipient, 'CI Customer');
-    assert.equal(placedOrder.payments.length, 1);
+    assert.equal(checkoutPlacedOrder.items.length, 1);
+    assert.equal(checkoutPlacedOrder.items[0].quantity, requestedQuantity);
+    assert.equal(checkoutPlacedOrder.shippingAddressSnapshot.recipient, 'CI Customer');
+    assert.equal(checkoutPlacedOrder.payments.length, 1);
     const stockAfterPlacement = await checkoutPrisma.inventory.findUnique({ where: { variantId: variantIdForPlacement } });
     assert.equal(stockAfterPlacement.reserved, stockBeforePlacement.reserved + requestedQuantity);
     const cartAfterPlacement = await checkoutPrisma.cart.findUnique({
@@ -495,16 +495,16 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     const replay = await checkout.placeOrder(customer.id, placementInput);
     assert.equal(replay.order.number, firstPlacement.order.number);
     assert.equal(await checkoutPrisma.order.count({ where: { idempotencyKey: placementInput.idempotencyKey } }), 1);
-    assert.equal(await checkoutPrisma.payment.count({ where: { orderId: placedOrder.id } }), 1);
+    assert.equal(await checkoutPrisma.payment.count({ where: { orderId: checkoutPlacedOrder.id } }), 1);
     assert.equal(paymentIntentCalls, 2);
     await assert.rejects(
       checkout.placeOrder(customer.id, { ...placementInput, shippingServiceCode: 'CI-OTHER' }),
       (error) => error.getStatus?.() === 409,
     );
-    for (const item of placedOrder.items) {
-      await placementInventory.release(item.variantId, item.quantity, placedOrder.id);
+    for (const item of checkoutPlacedOrder.items) {
+      await placementInventory.release(item.variantId, item.quantity, checkoutPlacedOrder.id);
     }
-    await checkoutPrisma.order.delete({ where: { id: placedOrder.id } });
+    await checkoutPrisma.order.delete({ where: { id: checkoutPlacedOrder.id } });
   } finally {
     const gateEntries = [
       ['CHECKOUT_ORDER_PLACEMENT_ENABLED', previousCheckoutGates.placement],
