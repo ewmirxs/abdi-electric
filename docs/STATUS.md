@@ -34,6 +34,7 @@ Last updated: 2026-12-09
 
 ## Verification
 
+- CodeQL security-extended analysis for JavaScript/TypeScript completed successfully on PR #29 and uploaded SARIF results; scheduled and pull-request analysis is now configured. This confirms the scanner ran, not that all findings have been triaged or remediated.
 - GitHub Actions CI run `48284839685` on commit `92ba9995d970aa728276c1edd8b74af29450a08e` completed successfully: `npm audit --audit-level=moderate`, Prisma 7 client generation, PostgreSQL 17 migrations, seed, 35 repository tests, API/storefront TypeScript checks and production builds, production Compose validation, both Docker image builds, API startup and PostgreSQL-backed API integration tests all passed.
 - The integration suite exercises concurrent duplicate registration, guest-cart merge and cart increments, catalog publication, concurrent default-address changes, checkout fail-closed behavior, webhook success/failure/refund/replay and early-arrival reconciliation, late-success review, reservation expiry with competing workers and provider-state reconciliation, admin fulfillment transition/audit/tracking validation, wishlist, RBAC and inventory atomicity/idempotency/concurrency.
 - A generated npm workspace `package-lock.json` is committed. CI and both production Docker builds use `npm ci` against this lockfile. PR #17, #18, #20, #21 and #22 CI runs passed their respective installation, migration, test, type-check, build, Compose, Docker and PostgreSQL integration gates.
@@ -41,11 +42,11 @@ Last updated: 2026-12-09
 ## Not verified / still required
 
 - Browser-level Playwright E2E tests, accessibility checks and real-device/browser testing remain outstanding.
-- Order placement is implemented but disabled by default. The environment flags `CHECKOUT_ORDER_PLACEMENT_ENABLED`, `PAYMENT_WEBHOOKS_ENABLED`, `ORDER_RESERVATION_EXPIRY_ENABLED` and `CURRENCY_POLICY_APPROVED` and `TAX_POLICY_APPROVED` must both be enabled, the currency policy is approved, and real payment/shipping adapters must replace the unconfigured providers. Failed payment attempts currently require a new order workflow; same-order payment retry is not implemented. No real provider is currently configured and no payment has been collected.
+- Order placement is implemented but disabled by default. All five environment flags — `CHECKOUT_ORDER_PLACEMENT_ENABLED`, `PAYMENT_WEBHOOKS_ENABLED`, `ORDER_RESERVATION_EXPIRY_ENABLED`, `CURRENCY_POLICY_APPROVED` and `TAX_POLICY_APPROVED` — must be explicitly enabled; the currency and tax policies must be approved; and real payment/shipping adapters must replace the unconfigured providers. Failed payment attempts currently require a new order workflow; same-order payment retry is not implemented. No real provider is currently configured and no payment has been collected.
 - Shipping provider adapters, shipment creation and live tracking are not configured.
 - Password reset, email verification and reviews UI remain outstanding.
 - Complete English locale routes and translation coverage are outstanding; RTL behavior, currency/tax/shipping locale policies need review.
-- The current dependency tree passes `npm audit --audit-level=moderate`. SAST, DAST, threat modeling, accessibility, load tests and Core Web Vitals against staging remain outstanding.
+- The current dependency tree passes `npm audit --audit-level=moderate`. DAST, independent threat modeling/review, accessibility, load tests and Core Web Vitals against staging remain outstanding; CodeQL is now automated, but findings still require triage.
 - Production DNS, TLS, secrets, monitoring, alerting, backups, restore drills and external provider credentials must be configured before launch.
 
 This is an engineering foundation with working portions, not a certified or launch-ready commerce system. No real payment has been collected and no production deployment has been performed.
