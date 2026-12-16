@@ -98,6 +98,10 @@ test('guest cart is merged into the customer account after registration', async 
 
     await page.goto(`/products/${product.slug}`);
     await page.getByRole('button', { name: 'افزودن به سبد خرید' }).click();
+    const addError = page.getByRole('alert');
+    if (await addError.isVisible().catch(() => false)) {
+      throw new Error(`Guest cart add failed: ${await addError.innerText()}`);
+    }
     await expect(page.getByRole('status')).toContainText('به سبد اضافه شد');
 
     await page.goto('/account');
