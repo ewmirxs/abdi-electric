@@ -416,6 +416,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     webhooks: process.env.PAYMENT_WEBHOOKS_ENABLED,
     expiry: process.env.ORDER_RESERVATION_EXPIRY_ENABLED,
     currency: process.env.CURRENCY_POLICY_APPROVED,
+    tax: process.env.TAX_POLICY_APPROVED,
   };
   let paymentIntentCalls = 0;
   const paymentIntents = new Map();
@@ -445,6 +446,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     process.env.PAYMENT_WEBHOOKS_ENABLED = 'true';
     process.env.ORDER_RESERVATION_EXPIRY_ENABLED = 'true';
     process.env.CURRENCY_POLICY_APPROVED = 'true';
+    process.env.TAX_POLICY_APPROVED = 'true';
     const InventoryService = (await import('../apps/api/dist/inventory/inventory.service.js')).InventoryService;
     const CheckoutService = (await import('../apps/api/dist/checkout/checkout.service.js')).CheckoutService;
     const PaymentWebhookService = (await import('../apps/api/dist/payments/payment-webhook.service.js')).PaymentWebhookService;
@@ -484,6 +486,8 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     assert.equal(checkoutPlacedOrder.items.length, 1);
     assert.equal(checkoutPlacedOrder.items[0].quantity, requestedQuantity);
     assert.equal(checkoutPlacedOrder.shippingAddressSnapshot.recipient, 'CI Customer');
+    assert.equal(checkoutPlacedOrder.shippingServiceCode, 'CI-GROUND');
+    assert.equal(checkoutPlacedOrder.shippingServiceName, 'CI Ground');
     assert.equal(checkoutPlacedOrder.payments.length, 1);
     const stockAfterPlacement = await checkoutPrisma.inventory.findUnique({ where: { variantId: variantIdForPlacement } });
     assert.equal(stockAfterPlacement.reserved, stockBeforePlacement.reserved + requestedQuantity);
@@ -511,6 +515,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
       ['PAYMENT_WEBHOOKS_ENABLED', previousCheckoutGates.webhooks],
       ['ORDER_RESERVATION_EXPIRY_ENABLED', previousCheckoutGates.expiry],
       ['CURRENCY_POLICY_APPROVED', previousCheckoutGates.currency],
+      ['TAX_POLICY_APPROVED', previousCheckoutGates.tax],
     ];
     for (const [key, value] of gateEntries) {
       if (value === undefined) delete process.env[key];
