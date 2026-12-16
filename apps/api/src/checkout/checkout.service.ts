@@ -444,7 +444,7 @@ export class CheckoutService {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const concurrent = await this.prisma.order.findUnique({
           where: { idempotencyKey: input.idempotencyKey },
-          select: { id: true, userId: true, shippingAddressId: true, shippingServiceCode: true, requestFingerprint: true },
+          select: { id: true, userId: true, shippingAddressId: true, shippingServiceCode: true, shippingServiceName: true, requestFingerprint: true },
         });
         if (
           concurrent &&
