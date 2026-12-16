@@ -69,6 +69,8 @@ test('guest cart is merged into the customer account after registration', async 
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
+  let productId;
+  let variantId;
 
   try {
     const product = await prisma.product.create({
@@ -89,8 +91,10 @@ test('guest cart is merged into the customer account after registration', async 
           },
         },
       },
-      select: { slug: true },
+      select: { id: true, slug: true, variants: { select: { id: true } } },
     });
+    productId = product.id;
+    variantId = product.variants[0].id;
 
     await page.goto(`/products/${product.slug}`);
     await page.getByRole('button', { name: 'افزودن به سبد خرید' }).click();
@@ -109,9 +113,13 @@ test('guest cart is merged into the customer account after registration', async 
     await page.goto('/cart');
     const cartItem = page.getByRole('link', { name: productName, exact: true });
     await expect(cartItem).toBeVisible();
-    await expect(page.getByText('1', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 قلم در سبد', { exact: true })).toBeVisible();
   } finally {
-    await prisma.product.deleteMany({ where: { slug } });
+    if (variantId) {
+      await prisma.cartItem.deleteMany({ where: { variantId } });
+      await prisma.guestCartItem.deleteMany({ where: { variantId } });
+    }
+    if (productId) await prisma.product.deleteMany({ where: { id: productId } });
     await prisma.$disconnect();
   }
 });
