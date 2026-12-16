@@ -458,6 +458,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
       placementWebhooks,
     );
     const customer = await checkoutPrisma.user.findUnique({ where: { email: customerEmail }, select: { id: true } });
+    assert.ok(customer);
     const beforePlacement = await checkoutPrisma.cart.findUnique({
       where: { userId: customer.id },
       include: { items: { include: { variant: { include: { inventory: true } } } } },
@@ -500,11 +501,21 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
       checkout.placeOrder(customer.id, { ...placementInput, shippingServiceCode: 'CI-OTHER' }),
       (error) => error.getStatus?.() === 409,
     );
+    for (const item of placedOrder.items) {
+      await placementInventory.release(item.variantId, item.quantity, placedOrder.id);
+    }
+    await checkoutPrisma.order.delete({ where: { id: placedOrder.id } });
   } finally {
-    process.env.CHECKOUT_ORDER_PLACEMENT_ENABLED = previousCheckoutGates.placement;
-    process.env.PAYMENT_WEBHOOKS_ENABLED = previousCheckoutGates.webhooks;
-    process.env.ORDER_RESERVATION_EXPIRY_ENABLED = previousCheckoutGates.expiry;
-    process.env.CURRENCY_POLICY_APPROVED = previousCheckoutGates.currency;
+    const gateEntries = [
+      ['CHECKOUT_ORDER_PLACEMENT_ENABLED', previousCheckoutGates.placement],
+      ['PAYMENT_WEBHOOKS_ENABLED', previousCheckoutGates.webhooks],
+      ['ORDER_RESERVATION_EXPIRY_ENABLED', previousCheckoutGates.expiry],
+      ['CURRENCY_POLICY_APPROVED', previousCheckoutGates.currency],
+    ];
+    for (const [key, value] of gateEntries) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     await checkoutPrisma.$disconnect();
   }
 
