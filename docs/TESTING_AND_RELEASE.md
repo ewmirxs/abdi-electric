@@ -73,7 +73,7 @@ Run against an isolated PostgreSQL-backed test environment with deterministic fi
 
 Do not enable real checkout until all of the following are evidenced:
 
-- [ ] Product owner has approved the currency unit and tax/price display policy.
+- [ ] Product owner has approved the currency unit, tax calculation policy and tax/price display policy; all five checkout gates are explicitly configured.
 - [ ] Order creation, immutable snapshots, idempotency, and expiring stock reservations pass concurrency tests.
 - [ ] A real provider adapter passes sandbox and reconciliation tests.
 - [ ] Shipping/fulfillment policy and provider behavior are tested, or a documented manual fulfillment flow is approved.
