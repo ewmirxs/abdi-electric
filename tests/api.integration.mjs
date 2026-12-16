@@ -419,6 +419,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
     tax: process.env.TAX_POLICY_APPROVED,
   };
   let paymentIntentCalls = 0;
+  let selectedServiceName = 'CI Ground';
   const paymentIntents = new Map();
   const placementPaymentProvider = {
     name: 'ci-placement-payment',
@@ -437,7 +438,7 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   const placementShippingProvider = {
     name: 'ci-placement-shipping',
     async quote(input) {
-      return [{ serviceCode: 'CI-GROUND', serviceName: 'CI Ground', amount: 500, currency: input.currency, estimatedDays: 3 }];
+      return [{ serviceCode: 'CI-GROUND', serviceName: selectedServiceName, amount: 500, currency: input.currency, estimatedDays: 3 }];
     },
   };
   let checkoutPlacedOrder;
@@ -498,6 +499,11 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
 
     const replay = await checkout.placeOrder(customer.id, placementInput);
     assert.equal(replay.order.number, firstPlacement.order.number);
+    selectedServiceName = 'CI Ground Renamed';
+    await assert.rejects(
+      checkout.placeOrder(customer.id, placementInput),
+      (error) => error.getStatus?.() === 409,
+    );
     assert.equal(await checkoutPrisma.order.count({ where: { idempotencyKey: placementInput.idempotencyKey } }), 1);
     assert.equal(await checkoutPrisma.payment.count({ where: { orderId: checkoutPlacedOrder.id } }), 1);
     assert.equal(paymentIntentCalls, 2);
