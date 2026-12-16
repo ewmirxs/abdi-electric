@@ -213,7 +213,7 @@ GitHub Actions برای Pull Requestهای مقصد `main` و Push به `main` �
 4. Build بستهٔ shared، API و storefront با `npm run build`
 5. اعتبارسنجی Compose تولیدی و ساخت Docker imageهای API و Storefront؛ سپس اجرای API روی PostgreSQL آزمایشی و تست یکپارچهٔ واقعی احراز هویت، ثبت‌نام هم‌زمان، سبد مهمان و ادغام آن، کاتالوگ، انتخاب هم‌زمان نشانی پیش‌فرض، Checkout، علاقه‌مندی‌ها، RBAC، چرخش Refresh و رزرو هم‌زمان موجودی
 
-وضعیت اجرای آخر را در بخش Actions مخزن ببینید. نصب وابستگی‌ها در CI و Docker با `npm ci` و بر اساس `package-lock.json` انجام می‌شود. در CI، تست‌های یکپارچهٔ PostgreSQL و ساخت Docker اجرا می‌شوند. موفقیت آن‌ها جایگزین Playwright مرورگر، SAST/DAST، آزمون بار یا تست پذیرش روی Staging نیست.
+وضعیت اجرای آخر را در بخش Actions مخزن ببینید. نصب وابستگی‌ها در CI و Docker با `npm ci` و بر اساس `package-lock.json` انجام می‌شود. CI علاوه بر تست‌های یکپارچهٔ PostgreSQL و ساخت Docker، هفت تست مرورگر Chromium را با Playwright اجرا می‌کند. برای اجرای محلی پس از آماده‌بودن API و دیتابیس روی پورت ۴۰۰۰، ابتدا `npx playwright install chromium` و سپس `npm run test:e2e` را اجرا کنید. این تست‌های اولیه جایگزین پوشش کامل خرید، پرداخت، پنل مدیریت، SAST/DAST، آزمون بار یا تست پذیرش روی Staging نیستند.
 
 ## نقشهٔ راه کوتاه
 
@@ -224,7 +224,7 @@ GitHub Actions برای Pull Requestهای مقصد `main` و Push به `main` �
 - تکمیل گردش‌کار عملیاتی مدیریت سفارش‌ها با کنترل دسترسی و Audit Log
 - تکمیل حساب کاربری، نشانی‌ها، بازیابی رمز و تأیید ایمیل
 - تکمیل ترجمه و مسیرهای انگلیسی
-- تکمیل پوشش تست‌های Integration و افزودن Playwright E2E و آماده‌سازی استقرار Production
+- تکمیل پوشش E2E برای سبد مهمان، Checkout واقعی، پرداخت و پنل مدیریت و آماده‌سازی استقرار Production
 
 ---
 
