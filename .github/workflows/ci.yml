@@ -102,7 +102,7 @@ jobs:
         run: node --test tests/api.integration.mjs
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run storefront browser smoke tests
         run: npm run test:e2e
