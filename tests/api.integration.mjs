@@ -406,6 +406,108 @@ test('customer and admin commerce API flow works against PostgreSQL', async () =
   const cartAfterDisabledPlacement = await call('/cart', { token: customerToken });
   assert.equal(cartAfterDisabledPlacement.data.items[0].quantity, 2);
 
+  // Exercise the real order-placement transaction with deterministic provider fakes.
+  // The running API remains fail-closed; only this isolated service instance gets test gates.
+  const checkoutPrisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  const previousCheckoutGates = {
+    placement: process.env.CHECKOUT_ORDER_PLACEMENT_ENABLED,
+    webhooks: process.env.PAYMENT_WEBHOOKS_ENABLED,
+    expiry: process.env.ORDER_RESERVATION_EXPIRY_ENABLED,
+    currency: process.env.CURRENCY_POLICY_APPROVED,
+  };
+  let paymentIntentCalls = 0;
+  const paymentIntents = new Map();
+  const placementPaymentProvider = {
+    name: 'ci-placement-payment',
+    async createIntent(input) {
+      paymentIntentCalls += 1;
+      if (!paymentIntents.has(input.idempotencyKey)) {
+        paymentIntents.set(input.idempotencyKey, { id: `ci-intent-${suffix}`, status: 'PENDING' });
+      }
+      return paymentIntents.get(input.idempotencyKey);
+    },
+    async verifyWebhook() { throw new Error('Not used in checkout placement integration'); },
+    async getIntent() { throw new Error('Not used in checkout placement integration'); },
+    async cancelIntent() { throw new Error('Not used in checkout placement integration'); },
+    async refund() { throw new Error('Not used in checkout placement integration'); },
+  };
+  const placementShippingProvider = {
+    name: 'ci-placement-shipping',
+    async quote(input) {
+      return [{ serviceCode: 'CI-GROUND', serviceName: 'CI Ground', amount: 500, currency: input.currency, estimatedDays: 3 }];
+    },
+  };
+  let placedOrder;
+  try {
+    process.env.CHECKOUT_ORDER_PLACEMENT_ENABLED = 'true';
+    process.env.PAYMENT_WEBHOOKS_ENABLED = 'true';
+    process.env.ORDER_RESERVATION_EXPIRY_ENABLED = 'true';
+    process.env.CURRENCY_POLICY_APPROVED = 'true';
+    const InventoryService = (await import('../apps/api/dist/inventory/inventory.service.js')).InventoryService;
+    const CheckoutService = (await import('../apps/api/dist/checkout/checkout.service.js')).CheckoutService;
+    const PaymentWebhookService = (await import('../apps/api/dist/payments/payment-webhook.service.js')).PaymentWebhookService;
+    const placementInventory = new InventoryService(checkoutPrisma);
+    const placementWebhooks = new PaymentWebhookService(checkoutPrisma, placementInventory, placementPaymentProvider);
+    const checkout = new CheckoutService(
+      checkoutPrisma,
+      placementInventory,
+      placementShippingProvider,
+      placementPaymentProvider,
+      placementWebhooks,
+    );
+    const customer = await checkoutPrisma.user.findUnique({ where: { email: customerEmail }, select: { id: true } });
+    const beforePlacement = await checkoutPrisma.cart.findUnique({
+      where: { userId: customer.id },
+      include: { items: { include: { variant: { include: { inventory: true } } } } },
+    });
+    assert.equal(beforePlacement.items.length, 1);
+    const variantIdForPlacement = beforePlacement.items[0].variantId;
+    const requestedQuantity = beforePlacement.items[0].quantity;
+    const stockBeforePlacement = await checkoutPrisma.inventory.findUnique({ where: { variantId: variantIdForPlacement } });
+    const placementInput = {
+      addressId: address.data.id,
+      shippingServiceCode: 'CI-GROUND',
+      idempotencyKey: `ci-real-checkout-${suffix}`,
+    };
+
+    const firstPlacement = await checkout.placeOrder(customer.id, placementInput);
+    assert.ok(firstPlacement.order?.number);
+    assert.equal(firstPlacement.order.status, 'PAYMENT_PENDING');
+    assert.equal(firstPlacement.payment.status, 'INITIATED');
+    placedOrder = await checkoutPrisma.order.findUnique({
+      where: { number: firstPlacement.order.number },
+      include: { items: true, payments: true },
+    });
+    assert.equal(placedOrder.items.length, 1);
+    assert.equal(placedOrder.items[0].quantity, requestedQuantity);
+    assert.equal(placedOrder.shippingAddressSnapshot.recipient, 'CI Customer');
+    assert.equal(placedOrder.payments.length, 1);
+    const stockAfterPlacement = await checkoutPrisma.inventory.findUnique({ where: { variantId: variantIdForPlacement } });
+    assert.equal(stockAfterPlacement.reserved, stockBeforePlacement.reserved + requestedQuantity);
+    const cartAfterPlacement = await checkoutPrisma.cart.findUnique({
+      where: { userId: customer.id }, include: { items: true },
+    });
+    assert.equal(cartAfterPlacement.items.length, 0);
+
+    const replay = await checkout.placeOrder(customer.id, placementInput);
+    assert.equal(replay.order.number, firstPlacement.order.number);
+    assert.equal(await checkoutPrisma.order.count({ where: { idempotencyKey: placementInput.idempotencyKey } }), 1);
+    assert.equal(await checkoutPrisma.payment.count({ where: { orderId: placedOrder.id } }), 1);
+    assert.equal(paymentIntentCalls, 2);
+    await assert.rejects(
+      checkout.placeOrder(customer.id, { ...placementInput, shippingServiceCode: 'CI-OTHER' }),
+      (error) => error.getStatus?.() === 409,
+    );
+  } finally {
+    process.env.CHECKOUT_ORDER_PLACEMENT_ENABLED = previousCheckoutGates.placement;
+    process.env.PAYMENT_WEBHOOKS_ENABLED = previousCheckoutGates.webhooks;
+    process.env.ORDER_RESERVATION_EXPIRY_ENABLED = previousCheckoutGates.expiry;
+    process.env.CURRENCY_POLICY_APPROVED = previousCheckoutGates.currency;
+    await checkoutPrisma.$disconnect();
+  }
+
   const saved = await call(`/wishlist/${productId}`, {
     method: 'POST', token: customerToken,
   });
