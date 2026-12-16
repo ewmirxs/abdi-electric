@@ -12,7 +12,7 @@ test('homepage renders Persian RTL branding and primary navigation', async ({ pa
 test('product catalog page renders its heading and category navigation', async ({ page }) => {
   await page.goto('/products');
   await expect(page.getByRole('heading', { level: 1, name: 'محصولات و تجهیزات' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'همه محصولات' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'فیلتر دسته‌بندی محصولات' }).getByRole('link', { name: 'همه محصولات' })).toBeVisible();
 });
 
 test('account page exposes the login and registration entry point', async ({ page }) => {
