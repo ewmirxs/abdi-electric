@@ -30,7 +30,7 @@ Last updated: 2026-12-09
 - Role-protected admin order queue with status filtering, bounded recent-order list, totals and item counts, plus safe payment/shipment summaries. Admin fulfillment transitions are now audited and constrained to PAID → PROCESSING → SHIPPED → DELIVERED; SHIPPED requires carrier, tracking number and an HTTPS tracking URL. Payment-review orders remain blocked from fulfillment pending manual resolution.
 - Admin catalog UI and role-protected product/inventory APIs support product creation, draft/publish workflow, stock adjustments, inventory movements and audit logging.
 
-- Order lifecycle implementation and test/release requirements are documented in `docs/ORDER_LIFECYCLE.md` and `docs/TESTING_AND_RELEASE.md`. Playwright smoke tests now cover homepage, catalog, account, cart and mobile RTL navigation; the full authenticated checkout/payment/admin journeys remain outstanding.
+- Order lifecycle implementation and test/release requirements are documented in `docs/ORDER_LIFECYCLE.md` and `docs/TESTING_AND_RELEASE.md`. Playwright now runs seven Chromium browser tests covering homepage, catalog, account, cart, mobile RTL, customer registration/logout and the guest checkout access gate; guest-cart mutation/merge, authenticated order creation, payment sandbox and admin browser journeys remain outstanding.
 
 ## Verification
 
@@ -41,7 +41,7 @@ Last updated: 2026-12-09
 
 ## Not verified / still required
 
-- Full browser-level customer/admin/payment Playwright journeys, accessibility checks and real-device/browser testing remain outstanding; the initial storefront smoke suite is implemented and runs in CI.
+- Full browser-level customer/admin/payment Playwright journeys, accessibility checks and real-device/browser testing remain outstanding; the seven-test storefront/auth smoke suite is implemented and runs in CI.
 - Order placement is implemented but disabled by default. All five environment flags — `CHECKOUT_ORDER_PLACEMENT_ENABLED`, `PAYMENT_WEBHOOKS_ENABLED`, `ORDER_RESERVATION_EXPIRY_ENABLED`, `CURRENCY_POLICY_APPROVED` and `TAX_POLICY_APPROVED` — must be explicitly enabled; the currency and tax policies must be approved; and real payment/shipping adapters must replace the unconfigured providers. Failed payment attempts currently require a new order workflow; same-order payment retry is not implemented. No real provider is currently configured and no payment has been collected.
 - Shipping provider adapters, shipment creation and live tracking are not configured.
 - Password reset, email verification and reviews UI remain outstanding.
