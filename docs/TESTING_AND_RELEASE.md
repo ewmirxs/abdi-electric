@@ -49,7 +49,7 @@ This checklist is a release contract, not a claim that the checks have already r
 
 ## 3. Browser E2E journeys (Playwright)
 
-Run against an isolated PostgreSQL-backed test environment with deterministic fixtures.
+Run against an isolated PostgreSQL-backed test environment with deterministic fixtures. The CI smoke suite currently verifies homepage branding/RTL, catalog navigation, account entry, cart rendering and mobile header accessibility. The numbered journeys below are the remaining end-to-end coverage.
 
 1. Guest: browse catalog, add item, update quantity, remove item, register, and verify guest-cart merge.
 2. Customer: login, manage addresses, wishlist, and review order history.
